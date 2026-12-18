@@ -22,7 +22,7 @@ git config --local core.autocrlf false
 py -3.12 -B scripts/verify_release.py
 ```
 
-Mesazhi i pritur është `Verified 133 SHA-256 entries and parsed Python, XML and JSON.` Ky kontroll krahason skedarët me listën `SHA256SUMS`. Nëse del `Changed file`, kontrolloni kopjen dhe formatin e fundrreshtave para se të vazhdoni. Ngarkoni modelet `.joblib` vetëm nga një burim i besuar.
+Mesazhi i pritur është `Verified 132 SHA-256 entries and parsed Python, XML and JSON.` Ky kontroll krahason skedarët me listën `SHA256SUMS`. Nëse del `Changed file`, kontrolloni kopjen dhe formatin e fundrreshtave para se të vazhdoni. Ngarkoni modelet `.joblib` vetëm nga një burim i besuar.
 
 ## 2. Instalimi dhe testimi i modelit
 
@@ -111,7 +111,7 @@ if (!(Test-Path config/odoo.conf)) { Copy-Item config/odoo.conf.example config/o
 (Resolve-Path .).Path
 ```
 
-Dy komandat e fundit shfaqin rrugët që duhen vendosur te `addons_path`. Dega 19.0 mund të ndryshojë. Versioni i kontrolluar gjatë punimit dokumentohet në [udhëzuesin teknik, pjesa 5](docs/thesis_reproducibility_guide.md).
+Dy komandat e fundit shfaqin rrugët që duhen vendosur te `addons_path`. Dega 19.0 mund të ndryshojë. Gjatë kontrollit të projektit, versioni i Odoo-s kishte identifikuesin `d36b9405fe5d2ede753c6d7eceb778ecef20f67b`.
 
 ### 5.2. PostgreSQL dhe konfigurimi
 
@@ -152,12 +152,120 @@ Ekzekutoni komandën e parë vetëm për instalimin fillestar në bazën bosh. P
 
 Nëse butoni mungon, kontrolloni rolin, klasën `IMP` dhe datën e daljes. Nëse shërbimi nuk përgjigjet, provoni [kontrollin e gjendjes](http://127.0.0.1:8091/health) dhe kontrolloni që parametri `ehealth_core.ml_service_url` në Odoo të përputhet me adresën lokale të shërbimit.
 
-## Dokumentacioni dhe provat e zgjeruara
+## 6. Provat e zgjeruara
 
-- [Udhëzuesi teknik](docs/thesis_reproducibility_guide.md) përmban hapat për gjenerimin e të dhënave me Synthea, rindërtimin e mostrave, testet në baza të izoluara dhe lidhjen e tabelave e figurave me burimet.
+Hapat 6–8 shërbejnë për analizat shtesë. Për një parashikim të vetëm mjaftojnë hapat 1–3. Përdorni një kopje të veçantë të projektit. Disa skripta zëvendësojnë rezultatet ekzistuese.
+
+### 6.1. Kontrolli i të dhënave dhe i modelit eksperimental
+
+Pas hapit 4, vlera SHA-256 e skedarit `data/processed/ml/uci_diabetes/primary_all_encounters/uci_readmission.csv` duhet të jetë `391c9425c9028b94e1342ea47a4033e7566af9ebe099c0df39dff2b6effd447a`. Komanda me `--verify` kontrollon 35 vlerësime dhe intervalet e tyre, matricat e konfuzionit dhe renditjen e hyrjeve.
+
+Për të provuar ritrajnimin e variantit me 27 karakteristika, përsëritni hapat 1, 2 dhe 4 në një kopje tjetër. Ruani skedarin JSON të referencës dhe ekzekutoni vetëm një herë komandat e mëposhtme. Skedari i ritrajnuar mund të ketë një vlerë tjetër SHA-256. Për verifikimin e zakonshëm përdorni kopjen me modelin origjinal.
+
+```powershell
+Rename-Item -LiteralPath ml/experiments/phase5/disposition27.joblib -NewName disposition27.reference.joblib
+& $ml -B ml/src/thesis_phase5.py --fit27 --verify
+```
+
+### 6.2. Gjenerimi i të dhënave sintetike
+
+Krijoni mjedisin `.venv` sipas pikës 5.1. Pranë dosjes së projektit nevojiten dosjet `synthea` dhe `data`. Llogaritni rreth 30 GB vetëm për pesë grupet kryesore dhe hapësirë shtesë për pilotin dhe skedarët e përpunuar.
+
+Vendosni Java 21.0.13.1 te `../synthea/jre/<runtime>/bin/java.exe` dhe skedarin e [Synthea-s](https://github.com/synthetichealth/synthea) te `../synthea/synthea-4.0.0/synthea-with-dependencies.jar`. Dosja historike quhej 4.0.0, ndërsa versioni i brendshëm i skedarit të kontrolluar ishte `v3.4.0-18-ga07a65555`. SHA-256 i tij ishte `ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1`. Regjistrat fillestarë nuk ruajtën hash-in e programit, ndaj identiteti i versionit historik nuk mund të garantohet.
+
+```powershell
+$od = '.\.venv\Scripts\python.exe'
+$ml = '.\.venv-ml\Scripts\python.exe'
+Get-FileHash ../synthea/synthea-4.0.0/synthea-with-dependencies.jar -Algorithm SHA256
+$raw = Join-Path (Resolve-Path ..).Path 'data\synthea_raw'
+$logs = Join-Path (Resolve-Path ..).Path 'data\synthea_logs'
+New-Item -ItemType Directory -Path $raw,$logs -Force
+.\scripts\generate_synthea.ps1 -Population 100 -Seed 42 -YearsOfHistory 10 -OutputRoot (Join-Path $PWD 'data\synthea\raw')
+& $od -B scripts/restore_test_fixtures.py
+.\scripts\run_synthea_batches.ps1 -Seeds 42 -Threads 4 -JavaMaxHeap 3g -JavaToolOptions '-XX:+UseG1GC' -RawRoot $raw -LogRoot $logs
+.\scripts\run_synthea_batches.ps1 -Seeds 43,44,45,46 -RawRoot $raw -LogRoot $logs
+$run = 'synthea-4.0.0_p1000_seed42_ref20261122_hist0_excl-Claim-ExplanationOfBenefit'
+& $od -B scripts/make_fhir_sample.py --fhir-dir (Join-Path $raw "$run\fhir") --size 15 --seed 42
+```
+
+Tri mostrat e testimit varen nga renditja e 113 skedarëve të pacientëve të pilotit. Ndryshimet në version, zonë kohore ose renditje mund të ndryshojnë rezultatet. Në pesë grupet kryesore u synuan nga 1 000 pacientë të gjallë në Massachusetts, me vlera fillestare 42–46 dhe datën 22 nëntor 2026. U përfshi historiku i plotë, pa Claim dhe ExplanationOfBenefit. Provat ndihmëse dhe ekzekutimet e zëvendësuara mbahen veçmas. Shihni [parametrat e gjenerimit](ml/results/thesis_phase4/synthea_batches.csv) dhe [burimet e kontrolluara](ml/results/thesis_phase5/fhir_inputs.csv).
+
+### 6.3. Tabelat dhe grafikët
+
+Për të rindërtuar tabelat në shqip dhe grafikun me intervalet nga rezultatet e ruajtura, mjafton mjedisi i hapit 2.
+
+```powershell
+& $ml -B scripts/phase5_tables.py
+```
+
+Për analizën e plotë përfundoni hapat 4 dhe 6.2. Ekzekutoni komandat në të njëjtin terminal ku janë përcaktuar `$ml` dhe `$raw`. Nëse memoria është e kufizuar, përdorni `--workers 1`.
+
+```powershell
+& $ml -B ml/src/thesis_phase3.py
+& $ml -B ml/src/synthea_extended.py describe --stage stage1_5000 --raw-dir $raw
+& $ml -B ml/src/synthea_extended.py trace --stage stage1_5000 --raw-dir $raw
+& $ml -B ml/src/thesis_phase4.py
+& $ml -B scripts/phase5_disposition.py --workers 3
+& $ml -B scripts/phase5_provenance.py
+& $ml -B scripts/phase5_tables.py
+& $ml -B -m unittest ml.tests.test_thesis_phase5 ml.tests.test_readmission_features
+```
+
+Mbajini lokalisht gjurmët e episodeve dhe daljen e komandës `trace`. Skriptat kontrollojnë numrin e episodeve, regjistrat e gjenerimit dhe klasifikimin e ngjarjeve. Nëse të dhënat e rigjeneruara ndryshojnë nga 9 710 episodet e analizës fillestare, dokumentoni dallimet veçmas. Në Synthea nuk u trajnua klasifikues.
+
+<a id="burimet"></a>
+## 7. Burimet e tabelave dhe figurave
+
+| Pjesa e punimit | Burimi |
+|---|---|
+| Tabelat 1–2 | Pyetjet hulumtuese, [modelet dhe importuesi FHIR](odoo/custom_addons/ehealth_core) |
+| Tabela 3 | [Importimi, riimportimi dhe kontrolli i lidhjeve](docs/thesis_phase2_odoo_validation.md) |
+| Tabela 4 | [Ndarja e pacientëve të UCI-së](docs/thesis_phase3_ml_validation.md), hapi 4 |
+| Tabelat 5–6 | [Rezultatet e algoritmeve](ml/results/uci_model_comparison/results.json) dhe [pesë ndarjet](ml/results/thesis_phase3/cross_validation_metrics.csv) |
+| Tabela 7 | [Pragjet](ml/results/thesis_phase3/threshold_metrics.csv) dhe [treguesit e modeleve](ml/results/thesis_phase5/metrics_sq.csv) |
+| Tabelat 8 dhe 10 | [Ndikimi i karakteristikave gjatë zhvillimit dhe rezultatet sipas moshës](ml/results/final_validation/model_validation.json) |
+| Tabela 9 | [Krahasimi në UCI](ml/results/thesis_phase5/tables_sq.md) dhe [intervalet e besimit](ml/results/thesis_phase5/intervals.csv) |
+| Tabelat 11–12 | [Grupet Synthea](ml/results/thesis_phase4/synthea_batches.csv) dhe [kriteret](ml/results/thesis_phase4/synthea_protocol_criteria.csv) |
+| Tabela 13 | [30 karakteristikat](ml/results/thesis_phase4/final_feature_mapping.csv) dhe [fushat FHIR](docs/feature_mapping_source.md) |
+| Figurat 1–2 | Arkitektura e Odoo dhe FastAPI, ndarja e pacientëve në UCI |
+| Figurat 3–4 | [Lakoret ROC](ml/results/uci_model_comparison/roc_curves.pdf) dhe [matricat e konfuzionit](ml/results/final_validation/confusion_matrix.pdf) |
+| Figurat 5–7 | [Precision–Recall](ml/results/thesis_phase3/precision_recall_curve.pdf), [kalibrimi](ml/results/final_validation/calibration_curves.pdf) dhe [intervalet](ml/results/thesis_phase5/auc_sq.pdf) |
+| Figurat 8–15 | Pamje të ndërfaqes së Odoo-s me raste sintetike. Për demonstrim ndiqni hapin 5. |
+| Figura 16 | [Episodet sipas grupit të gjenerimit](ml/results/synthea_extended/stage1_5000/events_by_batch_and_mechanism.pdf) |
+
+Për statusin e daljes shihni [praninë e fushës](ml/results/thesis_phase5/fhir_coverage.csv), [përputhjen e kodeve](ml/results/thesis_phase5/mapping_sq.csv) dhe [kohën e regjistrimit](ml/results/thesis_phase5/provenance.csv). Koha e regjistrimit nuk vërteton kur u bë i disponueshëm kodi. Për kalibrimin ruhen rezultatet e përmbledhura. Mungojnë kalibratorët origjinalë dhe parashikimet individuale të validimit.
+
+## 8. Testet e integrimit në Odoo dhe FastAPI
+
+Këto teste bëhen vetëm në baza të reja. Pas hapave 5.1, 5.2 dhe 6.2, ndalni instancën demonstruese të Odoo-s në portën 8069. Krijoni dy baza bosh sipas shembullit të hapit 5.2 me emrat e mëposhtëm. Mos përdorni baza ekzistuese. Skriptat e validimit ruajnë ndryshime në bazat e provës.
+
+```powershell
+$unit = 'eh_phase2_unit_0000000000'
+$sample = 'eh_phase2_sample_0000000001'
+.\scripts\run_odoo.ps1 -d $unit "--db-filter=^$unit$" --data-dir="$env:TEMP\$unit" --max-cron-threads=0 -i ehealth_core --test-tags=/ehealth_core --stop-after-init
+.\scripts\run_odoo.ps1 -d $sample "--db-filter=^$sample$" --data-dir="$env:TEMP\$sample" --max-cron-threads=0 -i ehealth_core --no-http --stop-after-init
+.\scripts\run_ml_service.ps1 -Port 18091
+```
+
+Lëreni shërbimin në portën 18091 hapur. Në një terminal tjetër në dosjen kryesore, përdorni konfigurimin lokal të provës dhe vendosni `db_name = eh_phase2_sample_0000000001` dhe `dbfilter = ^eh_phase2_sample_0000000001$` për importimet provuese. Sigurohuni që kërkesat lokale të mos kalojnë përmes një proxy.
+
+```powershell
+$od = '.\.venv\Scripts\python.exe'
+$unit = 'eh_phase2_unit_0000000000'
+$sample = 'eh_phase2_sample_0000000001'
+Invoke-RestMethod http://127.0.0.1:18091/health
+& $od -B scripts/validate_phase2.py --database $unit --mode fixtures --port 18091
+foreach ($i in 1,2) {
+    & $od -B scripts/import_fhir_bundles.py -d $sample data/synthea/fhir/p1000_seed42_n15 --dry-run --report "data/processed/fhir_import/p1000_seed42_n15_run$i.json"
+}
+& $od -B scripts/validate_phase2.py --database $sample --mode sample
+```
+
+Raportet e reja verifikojnë skedarët e gjeneruar lokalisht. Për përsëritjen e saktë të demonstrimit fillestar mungojnë versioni para korrigjimeve dhe regjistrat individualë. Kohët e ekzekutimit varen edhe nga pajisja. Pas provës ndalni shërbimet lokale.
+
+### Raportet teknike
+
 - [Verifikimi i integrimit në Odoo](docs/thesis_phase2_odoo_validation.md) përshkruan rastet e provës dhe kufizimet kohore të të dhënave.
 - [Vlerësimi i modeleve](docs/thesis_phase3_ml_validation.md) dokumenton krahasimin e algoritmeve, pragjet dhe kufizimet e kalibrimit.
 - [Analiza e Synthea-s](docs/thesis_phase4_synthea_validation.md) përshkruan përzgjedhjen e hospitalizimeve dhe ripranimet sintetike.
 - [Raporti përfundimtar](docs/thesis_phase5_final_validation.md) jep intervalet e besimit dhe analizën e statusit të daljes.
-
-Për përsëritjen e eksperimenteve përdorni një kopje të veçantë. Disa skripta rigjenerojnë skedarët e rezultateve. Të dhënat historike individuale dhe të gjitha mjediset origjinale nuk shpërndahen me projektin.
