@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="ehealth_patient_view_list" model="ir.ui.view">
+        <field name="name">ehealth.patient.list</field>
+        <field name="model">ehealth.patient</field>
+        <field name="arch" type="xml">
+            <list string="Patients">
+                <field name="name"/>
+                <field name="gender"/>
+                <field name="birth_date"/>
+                <field name="deceased_datetime" optional="show"/>
+                <field name="fhir_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ehealth_patient_view_form" model="ir.ui.view">
+        <field name="name">ehealth.patient.form</field>
+        <field name="model">ehealth.patient</field>
+        <field name="arch" type="xml">
+            <form string="Patient">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Patient name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Demographics">
+                            <field name="given_name"/>
+                            <field name="family_name"/>
+                            <field name="gender"/>
+                            <field name="birth_date"/>
+                            <field name="deceased_datetime"/>
+                        </group>
+                        <group string="FHIR">
+                            <field name="fhir_id" readonly="id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Encounters" name="encounters">
+                            <field name="encounter_ids" readonly="1">
+                                <list>
+                                    <field name="period_start"/>
+                                    <field name="period_end"/>
+                                    <field name="encounter_class"/>
+                                    <field name="type_display"/>
+                                    <field name="reason_display" optional="show"/>
+                                    <field name="duration_hours" invisible="not period_end" optional="show"/>
+                                    <field name="status" optional="hide"/>
+                                    <field name="fhir_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Observations" name="observations">
+                            <field name="observation_ids" readonly="1">
+                                <list>
+                                    <field name="effective_datetime"/>
+                                    <field name="category"/>
+                                    <field name="code_display"/>
+                                    <field name="value_summary"/>
+                                    <field name="code" optional="hide"/>
+                                    <field name="encounter_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Conditions" name="conditions">
+                            <field name="condition_ids" readonly="1">
+                                <list>
+                                    <field name="onset_datetime"/>
+                                    <field name="abatement_datetime"/>
+                                    <field name="code_display"/>
+                                    <field name="clinical_status"/>
+                                    <field name="code" optional="hide"/>
+                                    <field name="encounter_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Medications" name="medications">
+                            <field name="medication_request_ids" readonly="1">
+                                <list>
+                                    <field name="authored_on"/>
+                                    <field name="medication_display"/>
+                                    <field name="status"/>
+                                    <field name="category"/>
+                                    <field name="reason_condition_id" optional="show"/>
+                                    <field name="encounter_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ehealth_patient_view_search" model="ir.ui.view">
+        <field name="name">ehealth.patient.search</field>
+        <field name="model">ehealth.patient</field>
+        <field name="arch" type="xml">
+            <search string="Patients">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('fhir_id', 'ilike', self)]"/>
+                <field name="fhir_id"/>
+                <filter string="Female" name="female" domain="[('gender', '=', 'female')]"/>
+                <filter string="Male" name="male" domain="[('gender', '=', 'male')]"/>
+                <separator/>
+                <filter string="Deceased" name="deceased" domain="[('deceased_datetime', '!=', False)]"/>
+                <filter string="Not Deceased" name="not_deceased" domain="[('deceased_datetime', '=', False)]"/>
+                <separator/>
+                <filter name="filter_birth_date" date="birth_date"/>
+                <group>
+                    <filter string="Gender" name="group_gender" context="{'group_by': 'gender'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ehealth_patient_action" model="ir.actions.act_window">
+        <field name="name">Patients</field>
+        <field name="res_model">ehealth.patient</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="ehealth_patient_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No patients yet</p>
+            <p>Patients are imported from FHIR R4 Patient resources (Synthea).</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ehealth_patient_user,ehealth.patient user,model_ehealth_patient,base.group_user,1,0,0,0
+access_ehealth_patient_manager,ehealth.patient manager,model_ehealth_patient,group_ehealth_manager,1,1,1,1
+access_ehealth_encounter_user,ehealth.encounter user,model_ehealth_encounter,base.group_user,1,0,0,0
+access_ehealth_encounter_manager,ehealth.encounter manager,model_ehealth_encounter,group_ehealth_manager,1,1,1,1
+access_ehealth_condition_user,ehealth.condition user,model_ehealth_condition,base.group_user,1,0,0,0
+access_ehealth_condition_manager,ehealth.condition manager,model_ehealth_condition,group_ehealth_manager,1,1,1,1
+access_ehealth_observation_user,ehealth.observation user,model_ehealth_observation,base.group_user,1,0,0,0
+access_ehealth_observation_manager,ehealth.observation manager,model_ehealth_observation,group_ehealth_manager,1,1,1,1
+access_ehealth_observation_component_user,ehealth.observation.component user,model_ehealth_observation_component,base.group_user,1,0,0,0
+access_ehealth_observation_component_manager,ehealth.observation.component manager,model_ehealth_observation_component,group_ehealth_manager,1,1,1,1
+access_ehealth_medication_request_user,ehealth.medication.request user,model_ehealth_medication_request,base.group_user,1,0,0,0
+access_ehealth_medication_request_manager,ehealth.medication.request manager,model_ehealth_medication_request,group_ehealth_manager,1,1,1,1
+access_ehealth_fhir_import_wizard_manager,ehealth.fhir.import.wizard manager,model_ehealth_fhir_import_wizard,group_ehealth_manager,1,1,1,1
+access_ehealth_fhir_import_wizard_line_manager,ehealth.fhir.import.wizard.line manager,model_ehealth_fhir_import_wizard_line,group_ehealth_manager,1,1,1,1

@@ -1,0 +1,210 @@
+[
+  {
+    "dataset": "main_42",
+    "scope": "IMP",
+    "coded": 141,
+    "by_end": 0,
+    "after_end": 141,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_42",
+    "scope": "eligible_terminal",
+    "coded": 141,
+    "by_end": 0,
+    "after_end": 141,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_43",
+    "scope": "IMP",
+    "coded": 146,
+    "by_end": 0,
+    "after_end": 146,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_43",
+    "scope": "eligible_terminal",
+    "coded": 145,
+    "by_end": 0,
+    "after_end": 145,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_44",
+    "scope": "IMP",
+    "coded": 149,
+    "by_end": 0,
+    "after_end": 149,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_44",
+    "scope": "eligible_terminal",
+    "coded": 148,
+    "by_end": 0,
+    "after_end": 148,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_45",
+    "scope": "IMP",
+    "coded": 142,
+    "by_end": 0,
+    "after_end": 142,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_45",
+    "scope": "eligible_terminal",
+    "coded": 141,
+    "by_end": 0,
+    "after_end": 141,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_46",
+    "scope": "IMP",
+    "coded": 133,
+    "by_end": 0,
+    "after_end": 133,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_46",
+    "scope": "eligible_terminal",
+    "coded": 132,
+    "by_end": 0,
+    "after_end": 132,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_A_p20_hist0_full",
+    "scope": "IMP",
+    "coded": 5,
+    "by_end": 0,
+    "after_end": 5,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_A_p20_hist0_full",
+    "scope": "eligible_terminal",
+    "coded": 5,
+    "by_end": 0,
+    "after_end": 5,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_B_p20_hist0_noclaims_t2",
+    "scope": "IMP",
+    "coded": 5,
+    "by_end": 0,
+    "after_end": 5,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_B_p20_hist0_noclaims_t2",
+    "scope": "eligible_terminal",
+    "coded": 5,
+    "by_end": 0,
+    "after_end": 5,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_C_p20_hist0_full_t2",
+    "scope": "IMP",
+    "coded": 5,
+    "by_end": 0,
+    "after_end": 5,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_C_p20_hist0_full_t2",
+    "scope": "eligible_terminal",
+    "coded": 5,
+    "by_end": 0,
+    "after_end": 5,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_D_p5_endfixed",
+    "scope": "IMP",
+    "coded": 1,
+    "by_end": 0,
+    "after_end": 1,
+    "unknown": 0
+  },
+  {
+    "dataset": "check_D_p5_endfixed",
+    "scope": "eligible_terminal",
+    "coded": 1,
+    "by_end": 0,
+    "after_end": 1,
+    "unknown": 0
+  },
+  {
+    "dataset": "superseded_42",
+    "scope": "IMP",
+    "coded": 141,
+    "by_end": 0,
+    "after_end": 141,
+    "unknown": 0
+  },
+  {
+    "dataset": "superseded_42",
+    "scope": "eligible_terminal",
+    "coded": 141,
+    "by_end": 0,
+    "after_end": 141,
+    "unknown": 0
+  },
+  {
+    "dataset": "pilot_42",
+    "scope": "IMP",
+    "coded": 6,
+    "by_end": 0,
+    "after_end": 6,
+    "unknown": 0
+  },
+  {
+    "dataset": "pilot_42",
+    "scope": "eligible_terminal",
+    "coded": 1,
+    "by_end": 0,
+    "after_end": 1,
+    "unknown": 0
+  },
+  {
+    "dataset": "sample_15",
+    "scope": "IMP",
+    "coded": 6,
+    "by_end": 0,
+    "after_end": 6,
+    "unknown": 0
+  },
+  {
+    "dataset": "sample_15",
+    "scope": "eligible_terminal",
+    "coded": 6,
+    "by_end": 0,
+    "after_end": 6,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_total",
+    "scope": "IMP",
+    "coded": 711,
+    "by_end": 0,
+    "after_end": 711,
+    "unknown": 0
+  },
+  {
+    "dataset": "main_total",
+    "scope": "eligible_terminal",
+    "coded": 707,
+    "by_end": 0,
+    "after_end": 707,
+    "unknown": 0
+  }
+]

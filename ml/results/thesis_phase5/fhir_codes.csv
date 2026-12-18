@@ -1,0 +1,210 @@
+dataset,scope,system,code,display,n
+main_42,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,8
+main_42,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),212
+main_42,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,14
+main_42,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+main_42,all,http://www.nubc.org/patient-discharge,1,Discharge to home,20
+main_42,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",10
+main_42,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,10
+main_42,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+main_42,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+main_42,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+main_42,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+main_42,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+main_42,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+main_42,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),64
+main_42,eligible_first,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+main_42,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+main_42,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+main_43,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,10
+main_43,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),202
+main_43,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,21
+main_43,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_43,all,http://www.nubc.org/patient-discharge,1,Discharge to Home,3
+main_43,all,http://www.nubc.org/patient-discharge,1,Discharge to home,27
+main_43,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",7
+main_43,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,6
+main_43,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),132
+main_43,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_43,IMP,http://www.nubc.org/patient-discharge,1,Discharge to Home,3
+main_43,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),132
+main_43,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_43,acute,http://www.nubc.org/patient-discharge,1,Discharge to Home,3
+main_43,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),131
+main_43,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_43,eligible_components,http://www.nubc.org/patient-discharge,1,Discharge to Home,3
+main_43,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),50
+main_43,eligible_first,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,3
+main_43,eligible_first,http://www.nubc.org/patient-discharge,1,Discharge to Home,3
+main_43,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),131
+main_43,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_43,eligible_terminal,http://www.nubc.org/patient-discharge,1,Discharge to Home,3
+main_44,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,14
+main_44,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),210
+main_44,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,8
+main_44,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,15
+main_44,all,http://www.nubc.org/patient-discharge,1,Discharge to Home,2
+main_44,all,http://www.nubc.org/patient-discharge,1,Discharge to home,28
+main_44,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",10
+main_44,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,4
+main_44,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),132
+main_44,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,15
+main_44,IMP,http://www.nubc.org/patient-discharge,1,Discharge to Home,2
+main_44,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),132
+main_44,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,15
+main_44,acute,http://www.nubc.org/patient-discharge,1,Discharge to Home,2
+main_44,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),131
+main_44,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,15
+main_44,eligible_components,http://www.nubc.org/patient-discharge,1,Discharge to Home,2
+main_44,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),57
+main_44,eligible_first,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+main_44,eligible_first,http://www.nubc.org/patient-discharge,1,Discharge to Home,2
+main_44,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),131
+main_44,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,15
+main_44,eligible_terminal,http://www.nubc.org/patient-discharge,1,Discharge to Home,2
+main_45,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,11
+main_45,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),180
+main_45,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,11
+main_45,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,14
+main_45,all,http://www.nubc.org/patient-discharge,1,Discharge to home,37
+main_45,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",10
+main_45,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,8
+main_45,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),128
+main_45,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,14
+main_45,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),128
+main_45,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,14
+main_45,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),127
+main_45,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,14
+main_45,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),73
+main_45,eligible_first,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,3
+main_45,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),127
+main_45,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,14
+main_46,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,11
+main_46,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),192
+main_46,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,14
+main_46,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_46,all,http://www.nubc.org/patient-discharge,1,Discharge to Home,1
+main_46,all,http://www.nubc.org/patient-discharge,1,Discharge to home,34
+main_46,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",5
+main_46,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,8
+main_46,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),121
+main_46,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_46,IMP,http://www.nubc.org/patient-discharge,1,Discharge to Home,1
+main_46,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),121
+main_46,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_46,acute,http://www.nubc.org/patient-discharge,1,Discharge to Home,1
+main_46,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),121
+main_46,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_46,eligible_components,http://www.nubc.org/patient-discharge,1,Discharge to Home,1
+main_46,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),51
+main_46,eligible_first,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+main_46,eligible_first,http://www.nubc.org/patient-discharge,1,Discharge to Home,1
+main_46,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),120
+main_46,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,11
+main_46,eligible_terminal,http://www.nubc.org/patient-discharge,1,Discharge to Home,1
+check_A_p20_hist0_full,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,1
+check_A_p20_hist0_full,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_A_p20_hist0_full,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_A_p20_hist0_full,all,http://www.nubc.org/patient-discharge,1,Discharge to home,1
+check_A_p20_hist0_full,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",1
+check_A_p20_hist0_full,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,2
+check_A_p20_hist0_full,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_A_p20_hist0_full,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_A_p20_hist0_full,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_A_p20_hist0_full,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_A_p20_hist0_full,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_A_p20_hist0_full,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_A_p20_hist0_full,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_A_p20_hist0_full,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_B_p20_hist0_noclaims_t2,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,1
+check_B_p20_hist0_noclaims_t2,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_B_p20_hist0_noclaims_t2,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_B_p20_hist0_noclaims_t2,all,http://www.nubc.org/patient-discharge,1,Discharge to home,1
+check_B_p20_hist0_noclaims_t2,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",1
+check_B_p20_hist0_noclaims_t2,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,2
+check_B_p20_hist0_noclaims_t2,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_B_p20_hist0_noclaims_t2,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_B_p20_hist0_noclaims_t2,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_B_p20_hist0_noclaims_t2,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_B_p20_hist0_noclaims_t2,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_B_p20_hist0_noclaims_t2,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_B_p20_hist0_noclaims_t2,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_B_p20_hist0_noclaims_t2,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_C_p20_hist0_full_t2,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,1
+check_C_p20_hist0_full_t2,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_C_p20_hist0_full_t2,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_C_p20_hist0_full_t2,all,http://www.nubc.org/patient-discharge,1,Discharge to home,1
+check_C_p20_hist0_full_t2,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",1
+check_C_p20_hist0_full_t2,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,2
+check_C_p20_hist0_full_t2,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_C_p20_hist0_full_t2,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_C_p20_hist0_full_t2,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_C_p20_hist0_full_t2,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_C_p20_hist0_full_t2,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_C_p20_hist0_full_t2,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_C_p20_hist0_full_t2,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),4
+check_C_p20_hist0_full_t2,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+check_D_p5_endfixed,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),1
+check_D_p5_endfixed,all,http://www.nubc.org/patient-discharge,1,Discharge to home,1
+check_D_p5_endfixed,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",1
+check_D_p5_endfixed,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,2
+check_D_p5_endfixed,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),1
+check_D_p5_endfixed,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),1
+check_D_p5_endfixed,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),1
+check_D_p5_endfixed,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),1
+superseded_42,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,8
+superseded_42,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),212
+superseded_42,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,14
+superseded_42,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+superseded_42,all,http://www.nubc.org/patient-discharge,1,Discharge to home,20
+superseded_42,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",10
+superseded_42,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,10
+superseded_42,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+superseded_42,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+superseded_42,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+superseded_42,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+superseded_42,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+superseded_42,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+superseded_42,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),64
+superseded_42,eligible_first,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,1
+superseded_42,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),134
+superseded_42,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,7
+pilot_42,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,1
+pilot_42,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),10
+pilot_42,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,1
+pilot_42,all,http://www.nubc.org/patient-discharge,1,Discharge to home,3
+pilot_42,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",1
+pilot_42,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,2
+pilot_42,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),6
+pilot_42,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),6
+pilot_42,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),1
+pilot_42,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),1
+sample_15,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),10
+sample_15,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),6
+sample_15,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),6
+sample_15,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),6
+sample_15,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),3
+sample_15,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),6
+main_total,all,http://www.nubc.org/patient-discharge,01,Discharged home safe,54
+main_total,all,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),996
+main_total,all,http://www.nubc.org/patient-discharge,02,Transferred to a short term general hospital for inpatient care,68
+main_total,all,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,58
+main_total,all,http://www.nubc.org/patient-discharge,1,Discharge to Home,6
+main_total,all,http://www.nubc.org/patient-discharge,1,Discharge to home,146
+main_total,all,http://www.nubc.org/patient-discharge,41,"Expired (i.e. died) in a medical facility; e.g., hospital, SNF, ICF, or free standing hospice",42
+main_total,all,http://www.nubc.org/patient-discharge,50,Discharged/transferred to Hospice - home,36
+main_total,IMP,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),647
+main_total,IMP,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,58
+main_total,IMP,http://www.nubc.org/patient-discharge,1,Discharge to Home,6
+main_total,acute,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),647
+main_total,acute,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,58
+main_total,acute,http://www.nubc.org/patient-discharge,1,Discharge to Home,6
+main_total,eligible_components,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),644
+main_total,eligible_components,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,58
+main_total,eligible_components,http://www.nubc.org/patient-discharge,1,Discharge to Home,6
+main_total,eligible_first,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),295
+main_total,eligible_first,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,9
+main_total,eligible_first,http://www.nubc.org/patient-discharge,1,Discharge to Home,6
+main_total,eligible_terminal,http://www.nubc.org/patient-discharge,01,Discharged to home care or self care (routine discharge),643
+main_total,eligible_terminal,http://www.nubc.org/patient-discharge,04,Discharged/transferred to a facility that provides custodial or supportive care,58
+main_total,eligible_terminal,http://www.nubc.org/patient-discharge,1,Discharge to Home,6

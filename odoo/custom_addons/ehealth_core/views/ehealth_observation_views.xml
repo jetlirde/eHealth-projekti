@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="ehealth_observation_view_list" model="ir.ui.view">
+        <field name="name">ehealth.observation.list</field>
+        <field name="model">ehealth.observation</field>
+        <field name="arch" type="xml">
+            <list string="Observations">
+                <field name="effective_datetime"/>
+                <field name="issued_datetime" optional="hide"/>
+                <field name="patient_id"/>
+                <field name="category"/>
+                <field name="code_display"/>
+                <field name="value_summary"/>
+                <field name="code" optional="show"/>
+                <field name="encounter_id" optional="hide"/>
+                <field name="status" optional="hide"/>
+                <field name="fhir_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ehealth_observation_view_form" model="ir.ui.view">
+        <field name="name">ehealth.observation.form</field>
+        <field name="model">ehealth.observation</field>
+        <field name="arch" type="xml">
+            <form string="Observation">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Observation">
+                            <field name="patient_id"/>
+                            <field name="encounter_id"/>
+                            <field name="fhir_id" readonly="id"/>
+                            <field name="status"/>
+                            <field name="category"/>
+                            <field name="effective_datetime"/>
+                            <field name="issued_datetime"/>
+                        </group>
+                        <group string="Code">
+                            <field name="code_display"/>
+                            <field name="code"/>
+                            <field name="code_system"/>
+                        </group>
+                        <group string="Value">
+                            <field name="value_type"/>
+                            <field name="value_quantity" invisible="value_type != 'quantity'"/>
+                            <field name="value_unit" invisible="value_type != 'quantity'"/>
+                            <field name="value_display" invisible="value_type != 'codeable_concept'"/>
+                            <field name="value_code" invisible="value_type != 'codeable_concept'"/>
+                            <field name="value_code_system" invisible="value_type != 'codeable_concept'"/>
+                            <field name="value_string" invisible="value_type != 'string'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Components" name="components" invisible="not component_ids">
+                            <field name="component_ids" readonly="1">
+                                <list>
+                                    <field name="sequence" column_invisible="True"/>
+                                    <field name="code_display"/>
+                                    <field name="value_summary"/>
+                                    <field name="code" optional="show"/>
+                                    <field name="value_type" optional="hide"/>
+                                    <field name="code_system" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ehealth_observation_view_search" model="ir.ui.view">
+        <field name="name">ehealth.observation.search</field>
+        <field name="model">ehealth.observation</field>
+        <field name="arch" type="xml">
+            <search string="Observations">
+                <field name="patient_id"/>
+                <field name="code_display" filter_domain="['|', ('code_display', 'ilike', self), ('code', '=', self)]"/>
+                <field name="encounter_id"/>
+                <field name="fhir_id"/>
+                <filter string="Laboratory" name="category_laboratory" domain="[('category', '=', 'laboratory')]"/>
+                <filter string="Vital Signs" name="category_vital_signs" domain="[('category', '=', 'vital-signs')]"/>
+                <filter string="Survey" name="category_survey" domain="[('category', '=', 'survey')]"/>
+                <filter string="Social History" name="category_social_history" domain="[('category', '=', 'social-history')]"/>
+                <separator/>
+                <filter string="Quantity" name="value_type_quantity" domain="[('value_type', '=', 'quantity')]"/>
+                <filter string="Coded" name="value_type_coded" domain="[('value_type', '=', 'codeable_concept')]"/>
+                <filter string="Panel (components)" name="has_components" domain="[('component_ids', '!=', False)]"/>
+                <separator/>
+                <filter name="filter_effective_datetime" date="effective_datetime"/>
+                <group>
+                    <filter string="Patient" name="group_patient" context="{'group_by': 'patient_id'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category'}"/>
+                    <filter string="Observation" name="group_code" context="{'group_by': 'code_display'}"/>
+                    <filter string="Effective Month" name="group_effective_datetime" context="{'group_by': 'effective_datetime:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ehealth_observation_action" model="ir.actions.act_window">
+        <field name="name">Observations</field>
+        <field name="res_model">ehealth.observation</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="ehealth_observation_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No observations yet</p>
+            <p>Observations (lab results, vital signs, surveys) are imported from FHIR R4 Observation resources.</p>
+        </field>
+    </record>
+
+</odoo>

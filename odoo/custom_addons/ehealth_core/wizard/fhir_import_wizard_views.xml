@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="ehealth_fhir_import_wizard_view_form" model="ir.ui.view">
+        <field name="name">ehealth.fhir.import.wizard.form</field>
+        <field name="model">ehealth.fhir.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import FHIR Bundles">
+                <field name="state" invisible="1"/>
+                <div invisible="state != 'draft'">
+                    <p class="text-muted">
+                        Imports Synthea FHIR R4 bundles: Patient, Encounter, Condition, Observation and
+                        MedicationRequest (with its Medication). Other resource types are skipped. Records are
+                        matched by their FHIR id, so importing the same bundle again updates them or leaves them
+                        unchanged. Each bundle is imported completely or not at all. Files are only read.
+                    </p>
+                    <group>
+                        <field name="source" widget="radio"/>
+                        <field name="bundle_file" filename="bundle_filename"
+                               invisible="source != 'file'" required="source == 'file'"/>
+                        <field name="bundle_filename" invisible="1"/>
+                        <field name="folder" placeholder="e.g. p1000_seed42_n15"
+                               invisible="source != 'folder'" required="source == 'folder'"/>
+                        <field name="import_dir" invisible="source != 'folder'"/>
+                    </group>
+                </div>
+                <div invisible="state != 'done'">
+                    <div class="alert alert-warning" role="alert" invisible="not failed_count">
+                        <field name="failed_count" class="oe_inline"/> bundle(s) could not be imported and were rolled
+                        back (see the Error column). The other bundles were imported.
+                    </div>
+                    <field name="summary" class="font-monospace" nolabel="1"/>
+                    <p class="text-muted mt-3 mb-1">Per resource type: created / updated / unchanged.</p>
+                    <field name="line_ids" nolabel="1">
+                        <list>
+                            <field name="filename"/>
+                            <field name="state" widget="badge"
+                                   decoration-success="state == 'imported'" decoration-danger="state == 'failed'"/>
+                            <field name="patient"/>
+                            <field name="encounter"/>
+                            <field name="condition"/>
+                            <field name="observation"/>
+                            <field name="medication_request"/>
+                            <field name="skipped"/>
+                            <field name="entries" optional="hide"/>
+                            <field name="size_mib" optional="hide"/>
+                            <field name="seconds"/>
+                            <field name="sha256" optional="hide"/>
+                            <field name="error"/>
+                        </list>
+                    </field>
+                </div>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"
+                            invisible="state != 'draft'" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" invisible="state != 'draft'" data-hotkey="x"/>
+                    <button string="Close" special="cancel" class="btn-primary" invisible="state != 'done'" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="ehealth_fhir_import_wizard_action" model="ir.actions.act_window">
+        <field name="name">Import FHIR Bundles</field>
+        <field name="res_model">ehealth.fhir.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

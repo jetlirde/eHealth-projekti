@@ -1,0 +1,8 @@
+criterion,definition,requirement,observed,result,calculation,origin,evidence
+A1,Initial positives,>= 100,82,Fail,Sum of primary labels,Local protocol before pooled report,"protocol.json, dataset.json criteria, synthea_extended.py 281-313, 485-519, 631-659"
+A2,Positive patients,>= 50,73,Pass,Distinct patients with a positive,Local protocol before pooled report,"protocol.json, dataset.json criteria, synthea_extended.py 281-313, 485-519, 631-659"
+A3,Maximum concentration,<= 0.05,3/82 = 3.65853659%,Pass,Largest patient event count / primary events,Local protocol before pooled report,"protocol.json, dataset.json criteria, synthea_extended.py 281-313, 485-519, 631-659"
+A4,Minimum test events,>= 20,16,Fail,Minimum over five folds in each of five repeats,Local protocol before pooled report,"protocol.json, dataset.json criteria, synthea_extended.py 281-313, 485-519, 631-659"
+A5,Ten-parameter minimum,Riley minimum for 10 parameters: 6412 rows / 55 events,"9710 rows, 82 events",Pass,Ceiling of largest Riley row estimate at observed prevalence. Gate checks rows,Local protocol before pooled report,"protocol.json, dataset.json criteria, synthea_extended.py 281-313, 485-519, 631-659"
+B1,Fixed or scheduled share,<= 0.5,48/82 = 58.53658537%,Fail,Protocol ward and work-up signatures / primary events,Local protocol before pooled report,"protocol.json, dataset.json criteria, synthea_extended.py 281-313, 485-519, 631-659"
+B2,Index lookup ROC-AUC,< 0.8,0.8308603210149261,Fail,"Mean of five pooled out-of-fold AUCs, training prevalence for unseen keys",Local protocol before pooled report,"protocol.json, dataset.json criteria, synthea_extended.py 281-313, 485-519, 631-659"

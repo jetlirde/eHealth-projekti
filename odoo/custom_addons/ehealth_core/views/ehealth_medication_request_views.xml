@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="ehealth_medication_request_view_list" model="ir.ui.view">
+        <field name="name">ehealth.medication.request.list</field>
+        <field name="model">ehealth.medication.request</field>
+        <field name="arch" type="xml">
+            <list string="Medication Requests">
+                <field name="authored_on"/>
+                <field name="patient_id"/>
+                <field name="medication_display"/>
+                <field name="status"/>
+                <field name="category"/>
+                <field name="reason_condition_id" optional="show"/>
+                <field name="reason_display" optional="hide"/>
+                <field name="medication_code" optional="hide"/>
+                <field name="encounter_id" optional="hide"/>
+                <field name="intent" optional="hide"/>
+                <field name="fhir_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ehealth_medication_request_view_form" model="ir.ui.view">
+        <field name="name">ehealth.medication.request.form</field>
+        <field name="model">ehealth.medication.request</field>
+        <field name="arch" type="xml">
+            <form string="Medication Request">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Request">
+                            <field name="patient_id"/>
+                            <field name="encounter_id"/>
+                            <field name="fhir_id" readonly="id"/>
+                            <field name="status"/>
+                            <field name="intent"/>
+                            <field name="category"/>
+                            <field name="authored_on"/>
+                        </group>
+                        <group string="Medication (RxNorm)">
+                            <field name="medication_display"/>
+                            <field name="medication_code"/>
+                            <field name="medication_code_system"/>
+                            <field name="medication_fhir_id" invisible="not medication_fhir_id"/>
+                        </group>
+                        <group string="Reason">
+                            <field name="reason_condition_id"/>
+                            <field name="reason_display"/>
+                            <field name="reason_code"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ehealth_medication_request_view_search" model="ir.ui.view">
+        <field name="name">ehealth.medication.request.search</field>
+        <field name="model">ehealth.medication.request</field>
+        <field name="arch" type="xml">
+            <search string="Medication Requests">
+                <field name="patient_id"/>
+                <field name="medication_display" filter_domain="['|', ('medication_display', 'ilike', self), ('medication_code', '=', self)]"/>
+                <field name="reason_condition_id"/>
+                <field name="encounter_id"/>
+                <field name="fhir_id"/>
+                <filter string="Active (at export)" name="status_active" domain="[('status', '=', 'active')]"/>
+                <filter string="Completed (at export)" name="status_completed" domain="[('status', '=', 'completed')]"/>
+                <separator/>
+                <filter string="Community" name="category_community" domain="[('category', '=', 'community')]"/>
+                <filter string="Outpatient" name="category_outpatient" domain="[('category', '=', 'outpatient')]"/>
+                <filter string="Inpatient" name="category_inpatient" domain="[('category', '=', 'inpatient')]"/>
+                <separator/>
+                <filter name="filter_authored_on" date="authored_on"/>
+                <group>
+                    <filter string="Patient" name="group_patient" context="{'group_by': 'patient_id'}"/>
+                    <filter string="Medication" name="group_medication" context="{'group_by': 'medication_display'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category'}"/>
+                    <filter string="Authored Month" name="group_authored_on" context="{'group_by': 'authored_on:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ehealth_medication_request_action" model="ir.actions.act_window">
+        <field name="name">Medications</field>
+        <field name="res_model">ehealth.medication.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="ehealth_medication_request_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No medication requests yet</p>
+            <p>Medications are imported from FHIR R4 MedicationRequest resources, including the Medication resources they reference.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="ehealth_menu_root" name="eHealth" sequence="40" groups="base.group_user"/>
+
+    <menuitem id="ehealth_menu_patients" name="Patients" parent="ehealth_menu_root"
+              action="ehealth_patient_action" sequence="10"/>
+
+    <menuitem id="ehealth_menu_encounters" name="Encounters" parent="ehealth_menu_root"
+              action="ehealth_encounter_action" sequence="20"/>
+
+    <menuitem id="ehealth_menu_observations" name="Observations" parent="ehealth_menu_root"
+              action="ehealth_observation_action" sequence="30"/>
+
+    <menuitem id="ehealth_menu_conditions" name="Conditions" parent="ehealth_menu_root"
+              action="ehealth_condition_action" sequence="40"/>
+
+    <menuitem id="ehealth_menu_medications" name="Medications" parent="ehealth_menu_root"
+              action="ehealth_medication_request_action" sequence="50"/>
+
+    <menuitem id="ehealth_menu_fhir_import" name="Import FHIR" parent="ehealth_menu_root"
+              action="ehealth_fhir_import_wizard_action" sequence="90" groups="group_ehealth_manager"/>
+
+</odoo>

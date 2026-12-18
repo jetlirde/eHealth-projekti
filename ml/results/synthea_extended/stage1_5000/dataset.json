@@ -1,0 +1,1188 @@
+{
+  "stage": "stage1_5000",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "created_utc": "2026-12-03T21:41:37+00:00",
+  "batches": [
+    {
+      "seed": 42,
+      "run": "synthea-4.0.0_p1000_seed42_ref20261122_hist0_excl-Claim-ExplanationOfBenefit",
+      "patients_exported": 1131,
+      "patients_alive": 1000,
+      "patients_deceased": 131,
+      "patient_bundles_listed": 1131,
+      "patients_with_acute_episode": 656,
+      "acute_episodes": 1893,
+      "excluded_episodes": {
+        "died_during_stay": 9,
+        "insufficient_followup": 3
+      },
+      "index_rows": 1881,
+      "index_patients": 654,
+      "unplanned_events": 11,
+      "all_cause_events": 70,
+      "feature_csv_sha256": "777cbb23229401509a8b3a3db1bdfe2bc6099f12076fa6814143e04f18f71530",
+      "reference_agreement": {
+        "reference_rows": 1881,
+        "pipeline_rows": 1881,
+        "missing_in_pipeline": 0,
+        "extra_in_pipeline": 0,
+        "mismatched": 0,
+        "agree": true
+      },
+      "synthea_run_seconds": 209,
+      "synthea_patient_count": 1131,
+      "thread_pool_size": 4,
+      "java_max_heap": "3g",
+      "generation_started": "2026-11-23T15:22:05.0777668+01:00",
+      "generation_finished": "2026-11-23T15:25:34.9457729+01:00"
+    },
+    {
+      "seed": 43,
+      "run": "synthea-4.0.0_p1000_seed43_ref20261122_hist0_excl-Claim-ExplanationOfBenefit",
+      "patients_exported": 1158,
+      "patients_alive": 1000,
+      "patients_deceased": 158,
+      "patient_bundles_listed": 1158,
+      "patients_with_acute_episode": 663,
+      "acute_episodes": 1906,
+      "excluded_episodes": {
+        "died_during_stay": 6,
+        "insufficient_followup": 7
+      },
+      "index_rows": 1893,
+      "index_patients": 660,
+      "unplanned_events": 24,
+      "all_cause_events": 104,
+      "feature_csv_sha256": "4966204e3aa618dc3086a7ed143d547cb72bf75da09dc773a24fbbda38838b1a",
+      "reference_agreement": {
+        "reference_rows": 1893,
+        "pipeline_rows": 1893,
+        "missing_in_pipeline": 0,
+        "extra_in_pipeline": 0,
+        "mismatched": 0,
+        "agree": true
+      },
+      "synthea_run_seconds": 1156,
+      "synthea_patient_count": 1158,
+      "thread_pool_size": 1,
+      "java_max_heap": "1200m",
+      "generation_started": "2026-12-03T21:23:52.3659582+01:00",
+      "generation_finished": "2026-12-03T21:43:11.0006865+01:00"
+    },
+    {
+      "seed": 44,
+      "run": "synthea-4.0.0_p1000_seed44_ref20261122_hist0_excl-Claim-ExplanationOfBenefit",
+      "patients_exported": 1164,
+      "patients_alive": 1000,
+      "patients_deceased": 164,
+      "patient_bundles_listed": 1164,
+      "patients_with_acute_episode": 685,
+      "acute_episodes": 2120,
+      "excluded_episodes": {
+        "died_during_stay": 10,
+        "insufficient_followup": 5
+      },
+      "index_rows": 2105,
+      "index_patients": 683,
+      "unplanned_events": 12,
+      "all_cause_events": 208,
+      "feature_csv_sha256": "5dd40351c288194e0a75282ff63cc5fc8207c9d8fc706ce4529d1926fcd4ab67",
+      "reference_agreement": {
+        "reference_rows": 2105,
+        "pipeline_rows": 2105,
+        "missing_in_pipeline": 0,
+        "extra_in_pipeline": 0,
+        "mismatched": 0,
+        "agree": true
+      },
+      "synthea_run_seconds": 451,
+      "synthea_patient_count": 1164,
+      "thread_pool_size": 1,
+      "java_max_heap": "1200m",
+      "generation_started": "2026-12-03T21:51:01.4695920+01:00",
+      "generation_finished": "2026-12-03T21:58:34.7887669+01:00"
+    },
+    {
+      "seed": 45,
+      "run": "synthea-4.0.0_p1000_seed45_ref20261122_hist0_excl-Claim-ExplanationOfBenefit",
+      "patients_exported": 1141,
+      "patients_alive": 1000,
+      "patients_deceased": 141,
+      "patient_bundles_listed": 1141,
+      "patients_with_acute_episode": 681,
+      "acute_episodes": 1850,
+      "excluded_episodes": {
+        "insufficient_followup": 8,
+        "died_during_stay": 2
+      },
+      "index_rows": 1840,
+      "index_patients": 676,
+      "unplanned_events": 21,
+      "all_cause_events": 135,
+      "feature_csv_sha256": "a0d17348c64e1ee6e7c57ffc83165607d3eda5fe15b8891d3f3fca0d978017b4",
+      "reference_agreement": {
+        "reference_rows": 1840,
+        "pipeline_rows": 1840,
+        "missing_in_pipeline": 0,
+        "extra_in_pipeline": 0,
+        "mismatched": 0,
+        "agree": true
+      },
+      "synthea_run_seconds": 423,
+      "synthea_patient_count": 1141,
+      "thread_pool_size": 1,
+      "java_max_heap": "1200m",
+      "generation_started": "2026-12-03T22:06:45.6485735+01:00",
+      "generation_finished": "2026-12-03T22:13:51.9756852+01:00"
+    },
+    {
+      "seed": 46,
+      "run": "synthea-4.0.0_p1000_seed46_ref20261122_hist0_excl-Claim-ExplanationOfBenefit",
+      "patients_exported": 1145,
+      "patients_alive": 1000,
+      "patients_deceased": 145,
+      "patient_bundles_listed": 1145,
+      "patients_with_acute_episode": 662,
+      "acute_episodes": 2005,
+      "excluded_episodes": {
+        "insufficient_followup": 4,
+        "died_during_stay": 10
+      },
+      "index_rows": 1991,
+      "index_patients": 660,
+      "unplanned_events": 14,
+      "all_cause_events": 140,
+      "feature_csv_sha256": "6f874f4368c5fe657ae84a4f279e8492e03bd3117ea40ae4cec51f8d199b68a8",
+      "reference_agreement": {
+        "reference_rows": 1991,
+        "pipeline_rows": 1991,
+        "missing_in_pipeline": 0,
+        "extra_in_pipeline": 0,
+        "mismatched": 0,
+        "agree": true
+      },
+      "synthea_run_seconds": 521,
+      "synthea_patient_count": 1145,
+      "thread_pool_size": 1,
+      "java_max_heap": "1200m",
+      "generation_started": "2026-12-03T22:20:56.7996624+01:00",
+      "generation_finished": "2026-12-03T22:29:40.6012003+01:00"
+    }
+  ],
+  "volume_and_labels": {
+    "patients_exported": 5739,
+    "patients_alive": 5000,
+    "patients_deceased": 739,
+    "patients_with_acute_episode": 3347,
+    "acute_episodes": 9774,
+    "excluded_episodes": {
+      "died_during_stay": 37,
+      "insufficient_followup": 27
+    },
+    "index_rows": 9710,
+    "index_patients": 3333,
+    "rows_per_patient": {
+      "median": 2.0,
+      "max": 57
+    },
+    "unplanned": {
+      "events": 82,
+      "rows": 9710,
+      "rate": 0.008444902162718846,
+      "ci95": [
+        0.006721954790305087,
+        0.0104716570492667
+      ],
+      "patients_with_event": 73,
+      "max_events_per_patient": 3,
+      "max_single_patient_share": 0.036585365853658534
+    },
+    "all_cause": {
+      "events": 657,
+      "rows": 9710,
+      "rate": 0.06766220391349125,
+      "ci95": [
+        0.06274524077835432,
+        0.07284037171875377
+      ],
+      "patients_with_event": 123,
+      "by_next_admission_category": {
+        "unplanned": 82,
+        "chemotherapy": 568,
+        "rehabilitation": 4,
+        "transplant": 3
+      }
+    },
+    "class_distribution": {
+      "negative": 9628,
+      "positive": 82,
+      "negatives_per_positive": 117.41463414634147
+    },
+    "died_within_30d_competing": 97,
+    "pediatric_rows_under_18": 1783
+  },
+  "seed_replication": {
+    "batches": [
+      {
+        "seed": 42,
+        "patients_exported": 1131,
+        "events": 11,
+        "rows": 1881,
+        "rate": 0.005847953216374269,
+        "ci95": [
+          0.0029227841517999657,
+          0.010439460024340068
+        ],
+        "events_per_1000_patients": 9.725906277630415,
+        "all_cause_events": 70
+      },
+      {
+        "seed": 43,
+        "patients_exported": 1158,
+        "events": 24,
+        "rows": 1893,
+        "rate": 0.012678288431061807,
+        "ci95": [
+          0.00813965042633461,
+          0.01880588628096072
+        ],
+        "events_per_1000_patients": 20.72538860103627,
+        "all_cause_events": 104
+      },
+      {
+        "seed": 44,
+        "patients_exported": 1164,
+        "events": 12,
+        "rows": 2105,
+        "rate": 0.005700712589073635,
+        "ci95": [
+          0.002949007001560915,
+          0.009936802713027309
+        ],
+        "events_per_1000_patients": 10.309278350515465,
+        "all_cause_events": 208
+      },
+      {
+        "seed": 45,
+        "patients_exported": 1141,
+        "events": 21,
+        "rows": 1840,
+        "rate": 0.01141304347826087,
+        "ci95": [
+          0.0070783510467452215,
+          0.017393387528378233
+        ],
+        "events_per_1000_patients": 18.404907975460123,
+        "all_cause_events": 135
+      },
+      {
+        "seed": 46,
+        "patients_exported": 1145,
+        "events": 14,
+        "rows": 1991,
+        "rate": 0.007031642390758413,
+        "ci95": [
+          0.003849439626056584,
+          0.011769783832991949
+        ],
+        "events_per_1000_patients": 12.22707423580786,
+        "all_cause_events": 140
+      }
+    ],
+    "homogeneity_chi2": 9.786956245686726,
+    "homogeneity_monte_carlo_p": 0.03955,
+    "events_per_1000_patients_range": [
+      9.725906277630415,
+      20.72538860103627
+    ]
+  },
+  "mechanisms": {
+    "by_mechanism": {
+      "post_cabg_ward_readmission": {
+        "events": 46,
+        "share": 0.5609756097560976,
+        "class": "fixed_probability",
+        "module": "heart/cabg/postop.json",
+        "rule": "Post Discharge Outcomes: 10.6% -> Readmission to Ward after a uniform 1-30 day delay (0.65% death, 88.75% end); constant, no patient attribute involved"
+      },
+      "chf_flare": {
+        "events": 10,
+        "share": 0.12195121951219512,
+        "class": "fixed_hazard_weak_state_dependence",
+        "module": "congestive_heart_failure.json",
+        "rule": "after a CHF admission ending in 2005 or later, 70% (random) enter telemedicine; each day 1% Potential CHF Flare, of which 50% acute flare -> ED visit -> ICU if SBP < 90 / oxygen / shock, else 84% inpatient admission and 16% no admission"
+      },
+      "staged_cabg_workup": {
+        "events": 2,
+        "share": 0.024390243902439025,
+        "class": "scheduled_pathway",
+        "module": "heart (MI -> angiography -> CABG work-up)",
+        "rule": "admission for abnormal cardiac imaging that starts the CABG pathway; a planned procedure under the CMS planned-readmission logic, not recognised by the documented rules"
+      }
+    },
+    "unclassified": {
+      "events": 24,
+      "readmissions": [
+        {
+          "type": "Hospital admission (procedure)",
+          "reason": "",
+          "events": 7
+        },
+        {
+          "type": "Hospital admission (procedure)",
+          "reason": "Aortic valve stenosis (disorder)",
+          "events": 5
+        },
+        {
+          "type": "Admission to surgical department (procedure)",
+          "reason": "Tubal pregnancy (disorder)",
+          "events": 3
+        },
+        {
+          "type": "Encounter for problem (procedure)",
+          "reason": "Sleep disorder (disorder)",
+          "events": 2
+        },
+        {
+          "type": "Non-urgent orthopedic admission (procedure)",
+          "reason": "Rupture of patellar tendon (disorder)",
+          "events": 1
+        },
+        {
+          "type": "Encounter for problem (procedure)",
+          "reason": "Aortic valve stenosis (disorder)",
+          "events": 1
+        },
+        {
+          "type": "Patient transfer to intensive care unit (procedure)",
+          "reason": "History of coronary artery bypass grafting (situation)",
+          "events": 1
+        },
+        {
+          "type": "Hospital admission (procedure)",
+          "reason": "Aortic valve regurgitation (disorder)",
+          "events": 1
+        },
+        {
+          "type": "Hospital admission (procedure)",
+          "reason": "Gingivitis (disorder)",
+          "events": 1
+        },
+        {
+          "type": "Encounter for problem (procedure)",
+          "reason": "Malignant neoplasm of breast (disorder)",
+          "events": 1
+        },
+        {
+          "type": "Hospital admission (procedure)",
+          "reason": "Patient referral for dental care (procedure)",
+          "events": 1
+        }
+      ]
+    },
+    "fixed_class_events": 48,
+    "fixed_class_share": 0.5853658536585366,
+    "mechanism_by_index_group": {
+      "cabg_pathway->post_cabg_ward_readmission": 46,
+      "other_unplanned->unclassified": 14,
+      "chf->chf_flare": 10,
+      "planned->unclassified": 7,
+      "mi->staged_cabg_workup": 2,
+      "cabg_pathway->unclassified": 2,
+      "chf->unclassified": 1
+    }
+  },
+  "index_groups": {
+    "cabg_pathway": {
+      "events": 48,
+      "rows": 414,
+      "rate": 0.11594202898550725,
+      "ci95": [
+        0.08673522701202847,
+        0.15077118675706952
+      ],
+      "patients": 366
+    },
+    "chf": {
+      "events": 11,
+      "rows": 271,
+      "rate": 0.04059040590405904,
+      "ci95": [
+        0.020433925760000627,
+        0.07146548910949847
+      ],
+      "patients": 140
+    },
+    "mi": {
+      "events": 2,
+      "rows": 221,
+      "rate": 0.00904977375565611,
+      "ci95": [
+        0.0010978547461004918,
+        0.03230674192575047
+      ],
+      "patients": 221
+    },
+    "other_unplanned": {
+      "events": 14,
+      "rows": 5433,
+      "rate": 0.0025768452052273147,
+      "ci95": [
+        0.0014094790690606627,
+        0.004319732476160149
+      ],
+      "patients": 3099
+    },
+    "planned": {
+      "events": 7,
+      "rows": 3371,
+      "rate": 0.0020765351527736575,
+      "ci95": [
+        0.0008352696503265256,
+        0.004273746874682096
+      ],
+      "patients": 489
+    },
+    "lookup_keys": {
+      "distinct": 45,
+      "with_any_event": 16,
+      "rows_in_keys_with_event": 7758,
+      "rows_in_keys_without_event": 1952
+    }
+  },
+  "timing": {
+    "post_cabg_ward_readmission": {
+      "n": 46,
+      "min": 1.4,
+      "median": 15.95,
+      "max": 28.34,
+      "whole_day_share": 0.043478260869565216,
+      "ks_vs_uniform_1_30": {
+        "statistic": 0.08668665667166414,
+        "p_value": 0.850322578791608
+      }
+    },
+    "chf_flare": {
+      "n": 10,
+      "min": 2.0,
+      "median": 8.0,
+      "max": 21.0,
+      "whole_day_share": 1.0
+    },
+    "staged_cabg_workup": {
+      "n": 2,
+      "min": 2.73,
+      "median": 14.845,
+      "max": 26.96,
+      "whole_day_share": 0.0
+    },
+    "unclassified": {
+      "n": 24,
+      "min": 1.02,
+      "median": 15.649999999999999,
+      "max": 29.96,
+      "whole_day_share": 0.08333333333333333
+    },
+    "histogram_5_day_bins": {
+      "0-5": 11,
+      "5-10": 17,
+      "10-15": 13,
+      "15-20": 16,
+      "20-25": 13,
+      "25-30": 12
+    },
+    "by_decade": {
+      "1910s": {
+        "events": 0,
+        "rows": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.841886116991581
+        ]
+      },
+      "1920s": {
+        "events": 0,
+        "rows": 26,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.13227460449775408
+        ]
+      },
+      "1930s": {
+        "events": 0,
+        "rows": 59,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.060608900950339835
+        ]
+      },
+      "1940s": {
+        "events": 0,
+        "rows": 78,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.04619242032804872
+        ]
+      },
+      "1950s": {
+        "events": 0,
+        "rows": 170,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.02146555498094456
+        ]
+      },
+      "1960s": {
+        "events": 1,
+        "rows": 319,
+        "rate": 0.003134796238244514,
+        "ci95": [
+          7.936301981865917e-05,
+          0.017341325418867286
+        ]
+      },
+      "1970s": {
+        "events": 2,
+        "rows": 636,
+        "rate": 0.0031446540880503146,
+        "ci95": [
+          0.000381059336842021,
+          0.011313008446179603
+        ]
+      },
+      "1980s": {
+        "events": 8,
+        "rows": 762,
+        "rate": 0.010498687664041995,
+        "ci95": [
+          0.004543180340344327,
+          0.02058132781613891
+        ]
+      },
+      "1990s": {
+        "events": 7,
+        "rows": 1400,
+        "rate": 0.005,
+        "ci95": [
+          0.0020125511601145033,
+          0.01027461822149036
+        ]
+      },
+      "2000s": {
+        "events": 9,
+        "rows": 1901,
+        "rate": 0.004734350341925302,
+        "ci95": [
+          0.0021670625854125834,
+          0.008968166910264544
+        ]
+      },
+      "2010s": {
+        "events": 34,
+        "rows": 2503,
+        "rate": 0.013583699560527367,
+        "ci95": [
+          0.009424958141792455,
+          0.01893055117625056
+        ]
+      },
+      "2020s": {
+        "events": 21,
+        "rows": 1854,
+        "rate": 0.011326860841423949,
+        "ci95": [
+          0.00702479913449884,
+          0.017262440802765018
+        ]
+      }
+    }
+  },
+  "attribute_dependence": {
+    "cabg_pathway": {
+      "events": 48,
+      "rows": 414,
+      "tested": true,
+      "tests": [
+        {
+          "attribute": "age_at_discharge_years",
+          "median_readmitted": 60.675,
+          "median_not_readmitted": 60.445,
+          "p_value": 0.8948712381090164,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "charlson_index",
+          "median_readmitted": 1.0,
+          "median_not_readmitted": 1.0,
+          "p_value": 0.49185687929237043,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "length_of_stay_days",
+          "median_readmitted": 3.1849999999999996,
+          "median_not_readmitted": 3.09,
+          "p_value": 0.5939298650182825,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "prior_acute_admissions_365d",
+          "median_readmitted": 0.0,
+          "median_not_readmitted": 0.0,
+          "p_value": 0.8468704496880158,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "active_conditions_at_discharge",
+          "median_readmitted": 17.0,
+          "median_not_readmitted": 16.0,
+          "p_value": 0.6987054452077259,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "latest_systolic_bp",
+          "median_readmitted": 124.5,
+          "median_not_readmitted": 122.0,
+          "p_value": 0.3501816203334509,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "admission_year",
+          "median_readmitted": 2016.0,
+          "median_not_readmitted": 2015.0,
+          "p_value": 0.8765561876759057,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "gender_female",
+          "share_readmitted": 0.3958333333333333,
+          "share_not_readmitted": 0.3442622950819672,
+          "p_value": 0.520969067378346,
+          "p_holm": 1.0
+        }
+      ]
+    },
+    "chf": {
+      "events": 11,
+      "rows": 271,
+      "tested": true,
+      "tests": [
+        {
+          "attribute": "age_at_discharge_years",
+          "median_readmitted": 67.32,
+          "median_not_readmitted": 59.595,
+          "p_value": 0.10311379432689305,
+          "p_holm": 0.7691868555035053
+        },
+        {
+          "attribute": "charlson_index",
+          "median_readmitted": 1.0,
+          "median_not_readmitted": 1.0,
+          "p_value": 0.2928821827880187,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "length_of_stay_days",
+          "median_readmitted": 5.03,
+          "median_not_readmitted": 4.04,
+          "p_value": 0.5359123712443821,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "prior_acute_admissions_365d",
+          "median_readmitted": 0.0,
+          "median_not_readmitted": 0.0,
+          "p_value": 0.09614835693793816,
+          "p_holm": 0.7691868555035053
+        },
+        {
+          "attribute": "active_conditions_at_discharge",
+          "median_readmitted": 17.0,
+          "median_not_readmitted": 14.0,
+          "p_value": 0.4850114045884213,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "latest_systolic_bp",
+          "median_readmitted": 95.0,
+          "median_not_readmitted": 101.0,
+          "p_value": 0.7548024761120576,
+          "p_holm": 1.0
+        },
+        {
+          "attribute": "admission_year",
+          "median_readmitted": 2013.0,
+          "median_not_readmitted": 2010.5,
+          "p_value": 0.11596087417832532,
+          "p_holm": 0.7691868555035053
+        },
+        {
+          "attribute": "gender_female",
+          "share_readmitted": 0.45454545454545453,
+          "share_not_readmitted": 0.47307692307692306,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      ]
+    },
+    "mi": {
+      "events": 2,
+      "rows": 221,
+      "tested": false
+    }
+  },
+  "feature_availability": {
+    "missing_share": {
+      "days_since_prior_acute_discharge": 0.343254376930999,
+      "latest_bmi": 0.10545829042224511,
+      "latest_systolic_bp": 0.09969104016477857,
+      "latest_diastolic_bp": 0.09969104016477857,
+      "latest_heart_rate": 0.09969104016477857,
+      "latest_respiratory_rate": 0.09969104016477857,
+      "latest_hemoglobin": 0.6114315139031926,
+      "latest_leukocytes": 0.6114315139031926,
+      "latest_sodium": 0.5265705458290422,
+      "latest_potassium": 0.5265705458290422,
+      "latest_creatinine": 0.5265705458290422,
+      "latest_urea_nitrogen": 0.5265705458290422,
+      "latest_glucose": 0.5265705458290422
+    },
+    "missing_share_positives": {
+      "days_since_prior_acute_discharge": 0.15853658536585366,
+      "latest_bmi": 0.0,
+      "latest_systolic_bp": 0.0,
+      "latest_diastolic_bp": 0.0,
+      "latest_heart_rate": 0.0,
+      "latest_respiratory_rate": 0.0,
+      "latest_hemoglobin": 0.1951219512195122,
+      "latest_leukocytes": 0.1951219512195122,
+      "latest_sodium": 0.2804878048780488,
+      "latest_potassium": 0.2804878048780488,
+      "latest_creatinine": 0.2804878048780488,
+      "latest_urea_nitrogen": 0.2804878048780488,
+      "latest_glucose": 0.2804878048780488
+    },
+    "rows_without_missing": 2233,
+    "charlson_prevalence_by_batch": {
+      "cci_myocardial_infarction": {
+        "42": 0.044125465178096755,
+        "43": 0.08135235076597992,
+        "44": 0.06270783847980997,
+        "45": 0.03858695652173913,
+        "46": 0.06127574083375188
+      },
+      "cci_congestive_heart_failure": {
+        "42": 0.017543859649122806,
+        "43": 0.03645007923930269,
+        "44": 0.03895486935866983,
+        "45": 0.03695652173913044,
+        "46": 0.023103967855349072
+      },
+      "cci_cerebrovascular_disease": {
+        "42": 0.023391812865497075,
+        "43": 0.00792393026941363,
+        "44": 0.02660332541567696,
+        "45": 0.005978260869565218,
+        "46": 0.0055248618784530384
+      },
+      "cci_dementia": {
+        "42": 0.009569377990430622,
+        "43": 0.005810882197569995,
+        "44": 0.00665083135391924,
+        "45": 0.005978260869565218,
+        "46": 0.0045203415369161224
+      },
+      "cci_chronic_pulmonary_disease": {
+        "42": 0.07602339181286549,
+        "43": 0.08399366085578447,
+        "44": 0.07980997624703087,
+        "45": 0.059782608695652176,
+        "46": 0.04470115519839277
+      },
+      "cci_rheumatic_disease": {
+        "42": 0.0,
+        "43": 0.006867406233491812,
+        "44": 0.0019002375296912114,
+        "45": 0.0005434782608695652,
+        "46": 0.0025113008538422904
+      },
+      "cci_mild_liver_disease": {
+        "42": 0.000531632110579479,
+        "43": 0.0,
+        "44": 0.0,
+        "45": 0.0005434782608695652,
+        "46": 0.0
+      },
+      "cci_diabetes_uncomplicated": {
+        "42": 0.024986709197235512,
+        "43": 0.020073956682514528,
+        "44": 0.022327790973871733,
+        "45": 0.01684782608695652,
+        "46": 0.03164239075841286
+      },
+      "cci_diabetes_complicated": {
+        "42": 0.22328548644338117,
+        "43": 0.1716851558372953,
+        "44": 0.19287410926365794,
+        "45": 0.1342391304347826,
+        "46": 0.13108990457056754
+      },
+      "cci_hemiplegia_paraplegia": {
+        "42": 0.0,
+        "43": 0.001584786053882726,
+        "44": 0.0,
+        "45": 0.0,
+        "46": 0.0
+      },
+      "cci_renal_disease": {
+        "42": 0.1547049441786284,
+        "43": 0.12466983623877444,
+        "44": 0.11496437054631829,
+        "45": 0.08206521739130435,
+        "46": 0.07985936715218483
+      },
+      "cci_malignancy": {
+        "42": 0.21105794790005317,
+        "43": 0.24300052826201796,
+        "44": 0.24560570071258908,
+        "45": 0.16467391304347825,
+        "46": 0.2742340532395781
+      },
+      "cci_metastatic_solid_tumor": {
+        "42": 0.002658160552897395,
+        "43": 0.001584786053882726,
+        "44": 0.0023752969121140144,
+        "45": 0.009782608695652175,
+        "46": 0.0020090406830738324
+      },
+      "cci_hiv_aids": {
+        "42": 0.000531632110579479,
+        "43": 0.0,
+        "44": 0.00047505938242280285,
+        "45": 0.0010869565217391304,
+        "46": 0.0
+      }
+    }
+  },
+  "cohort_variants": {
+    "primary (reference definition)": {
+      "events": 82,
+      "rows": 9710,
+      "rate": 0.008444902162718846,
+      "ci95": [
+        0.006721954790305087,
+        0.0104716570492667
+      ],
+      "patients_with_event": 73
+    },
+    "adults (>= 18 y)": {
+      "events": 81,
+      "rows": 7927,
+      "rate": 0.010218241453261006,
+      "ci95": [
+        0.008122807985600472,
+        0.01268455337516597
+      ],
+      "patients_with_event": 72
+    },
+    "unplanned index admissions": {
+      "events": 75,
+      "rows": 6339,
+      "rate": 0.011831519167061051,
+      "ci95": [
+        0.009317299278567613,
+        0.014808628351416138
+      ],
+      "patients_with_event": 68
+    },
+    "adults, unplanned index (CMS-like)": {
+      "events": 74,
+      "rows": 4584,
+      "rate": 0.01614310645724258,
+      "ci95": [
+        0.012696512332681154,
+        0.02022430605523088
+      ],
+      "patients_with_event": 67
+    },
+    "cardiac index (CABG pathway, CHF, MI)": {
+      "events": 61,
+      "rows": 906,
+      "rate": 0.0673289183222958,
+      "ci95": [
+        0.05188919296927324,
+        0.08564991834732656
+      ],
+      "patients_with_event": 54
+    }
+  },
+  "statistical_suitability": {
+    "rows": 9710,
+    "events": 82,
+    "prevalence": 0.008444902162718846,
+    "predictor_columns": 54,
+    "encoded_parameters_full_model": 112,
+    "events_per_predictor_column": 1.5185185185185186,
+    "events_per_encoded_parameter": 0.7321428571428571,
+    "riley": {
+      "10": {
+        "parameters": 10,
+        "rows": 6412,
+        "events": 55,
+        "criterion_rows": [
+          6412,
+          2134,
+          13
+        ],
+        "anticipated_r2_cs": 0.013928316184561002,
+        "max_r2_cs": 0.09285544123040668
+      },
+      "20": {
+        "parameters": 20,
+        "rows": 12824,
+        "events": 109,
+        "criterion_rows": [
+          12823,
+          4268,
+          13
+        ],
+        "anticipated_r2_cs": 0.013928316184561002,
+        "max_r2_cs": 0.09285544123040668
+      },
+      "54": {
+        "parameters": 54,
+        "rows": 34623,
+        "events": 293,
+        "criterion_rows": [
+          34622,
+          11523,
+          13
+        ],
+        "anticipated_r2_cs": 0.013928316184561002,
+        "max_r2_cs": 0.09285544123040668
+      },
+      "112": {
+        "parameters": 112,
+        "rows": 71810,
+        "events": 607,
+        "criterion_rows": [
+          71809,
+          23899,
+          13
+        ],
+        "anticipated_r2_cs": 0.013928316184561002,
+        "max_r2_cs": 0.09285544123040668
+      }
+    },
+    "events_per_test_fold": {
+      "42": [
+        17,
+        17,
+        16,
+        16,
+        16
+      ],
+      "43": [
+        17,
+        17,
+        16,
+        16,
+        16
+      ],
+      "44": [
+        17,
+        16,
+        16,
+        16,
+        17
+      ],
+      "45": [
+        16,
+        17,
+        17,
+        16,
+        16
+      ],
+      "46": [
+        16,
+        17,
+        17,
+        16,
+        16
+      ]
+    },
+    "min_events_per_test_fold": 16,
+    "auc_se_at_0_75": {
+      "smallest_test_fold": 0.07102148823614766,
+      "pooled": 0.03136794954234548
+    }
+  },
+  "index_lookup_baseline": {
+    "category_type_reason": {
+      "in_sample_auc": 0.9223757941775512,
+      "cv_pooled_auc_per_repeat": [
+        0.835049195942728,
+        0.8358060078835104,
+        0.8108362803611419,
+        0.8322923738688986,
+        0.8403177470183509
+      ],
+      "cv_pooled_auc_mean": 0.8308603210149261
+    },
+    "index_group": {
+      "in_sample_auc": 0.8466160689857833,
+      "cv_pooled_auc_per_repeat": [
+        0.7976911852624966,
+        0.8244531954563418,
+        0.7681463870621257,
+        0.8069521568190339,
+        0.8153695522206573
+      ],
+      "cv_pooled_auc_mean": 0.802522495364131
+    }
+  },
+  "leakage_audit": {
+    "predictors_disjoint_from_ids_targets_outcomes": true,
+    "predictors_equal_validated_feature_list": true,
+    "reference_agreement_all_batches": true,
+    "patient_ids_unique_across_batches": true,
+    "min_days_to_unplanned_readmission": 1.02,
+    "univariate_screen": {
+      "top10": {
+        "index_reason_code": {
+          "auc": 0.9198697650146423,
+          "separation": 0.9198697650146423,
+          "rows_with_value": 9710
+        },
+        "distinct_medications_365d": {
+          "auc": 0.854419148418738,
+          "separation": 0.854419148418738,
+          "rows_with_value": 9710
+        },
+        "observations_during_stay": {
+          "auc": 0.8128191909775351,
+          "separation": 0.8128191909775351,
+          "rows_with_value": 9710
+        },
+        "index_type_code": {
+          "auc": 0.7939989562961687,
+          "separation": 0.7939989562961687,
+          "rows_with_value": 9710
+        },
+        "index_icu_stay": {
+          "auc": 0.7912326344908651,
+          "separation": 0.7912326344908651,
+          "rows_with_value": 9710
+        },
+        "lab_observations_365d": {
+          "auc": 0.7672990110146221,
+          "separation": 0.7672990110146221,
+          "rows_with_value": 9710
+        },
+        "prior_ambulatory_visits_90d": {
+          "auc": 0.7485009423733622,
+          "separation": 0.7485009423733622,
+          "rows_with_value": 9710
+        },
+        "index_encounter_count": {
+          "auc": 0.7370752986715576,
+          "separation": 0.7370752986715576,
+          "rows_with_value": 9710
+        },
+        "age_at_discharge_years": {
+          "auc": 0.736710508982946,
+          "separation": 0.736710508982946,
+          "rows_with_value": 9710
+        },
+        "prior_ambulatory_visits_30d": {
+          "auc": 0.7362576884493398,
+          "separation": 0.7362576884493398,
+          "rows_with_value": 9710
+        }
+      },
+      "flagged": {
+        "index_reason_code": {
+          "auc": 0.9198697650146423,
+          "separation": 0.9198697650146423,
+          "rows_with_value": 9710
+        }
+      }
+    },
+    "truncation_test": {
+      "patients_checked": 323,
+      "index_rows_checked": 2674,
+      "rows_not_reproduced_from_raw": 0,
+      "rows_changed_by_truncation_at_discharge": 0,
+      "features_changed": {},
+      "seconds": 176.3
+    }
+  },
+  "criteria": {
+    "tier_a": {
+      "A1": {
+        "value": 82,
+        "threshold": ">= 100",
+        "pass": false
+      },
+      "A2": {
+        "value": 73,
+        "threshold": ">= 50",
+        "pass": true
+      },
+      "A3": {
+        "value": 0.036585365853658534,
+        "threshold": "<= 0.05",
+        "pass": true
+      },
+      "A4": {
+        "value": 16,
+        "threshold": ">= 20",
+        "pass": false
+      },
+      "A5": {
+        "value": {
+          "rows": 9710,
+          "events": 82
+        },
+        "threshold": "Riley minimum for 10 parameters: 6412 rows / 55 events",
+        "pass": true
+      }
+    },
+    "tier_b": {
+      "B1": {
+        "value": 0.5853658536585366,
+        "threshold": "<= 0.5",
+        "pass": false
+      },
+      "B2": {
+        "value": 0.8308603210149261,
+        "threshold": "< 0.8",
+        "pass": false
+      }
+    },
+    "tier_a_pass": false,
+    "tier_b_pass": false,
+    "decision": "do not train: not statistically feasible"
+  },
+  "projection_10000": {
+    "target_living_patients": 10000,
+    "projected_events": 164.0,
+    "projected_events_ci95": [
+      130.43406693580872,
+      203.56724227213627
+    ],
+    "meets_A1_at_point_estimate": true,
+    "unclassified_mechanisms_present": true
+  },
+  "seconds": 193.8
+}

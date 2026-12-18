@@ -1,0 +1,807 @@
+{
+  "version": "uci_readmission_v1",
+  "environment": {
+    "python": "3.12.2",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "joblib": "1.6.0"
+  },
+  "absolute_tolerance": 1e-12,
+  "sha256": {
+    "data/uci_diabetes/raw/diabetic_data.csv": "0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97",
+    "data/processed/ml/uci_diabetes/primary_all_encounters/uci_readmission.csv": "391c9425c9028b94e1342ea47a4033e7566af9ebe099c0df39dff2b6effd447a",
+    "ml/models/uci_readmission_v1/full.joblib": "48ec49d4d34f5717ff4d8528e25f49054caef036169b2db04c44b71493f7797e",
+    "ml/models/uci_readmission_v1/platform.joblib": "936d5992cd97bfe9cd811ff82622eef6a6348d47adf6f6acd3a1030df9bd9419",
+    "ml/models/uci_readmission_v1/metadata.json": "0d2438b2de774188c9c874eee74ecebf2211493778c7c20e6cc53b1efeb36aa1",
+    "odoo/custom_addons/ehealth_core/services/readmission_model_contract.json": "8e4b9f72e40eca2522af09a2ef24b86c535a1286cfd2ab1411e594cd380edf72",
+    "ml/results/uci_model_comparison/results.json": "9ea2e298b134ae2cc7c9a0f7dd7ec2fb7ab7743bf1583f55d9f50bb7ab69385e",
+    "ml/results/final_validation/model_validation.json": "a8c7f821777adbbb2614e7f3aad5b63167b1e9b641f7e75a6e9de057670ebd47"
+  },
+  "population": {
+    "eligible": {
+      "rows": 99316,
+      "patients": 69977,
+      "positives": 11303,
+      "negatives": 88013
+    },
+    "development": {
+      "rows": 79471,
+      "patients": 55981,
+      "positives": 9005,
+      "negatives": 70466
+    },
+    "holdout": {
+      "rows": 19845,
+      "patients": 13996,
+      "positives": 2298,
+      "negatives": 17547
+    }
+  },
+  "patient_overlap": 0,
+  "validation_folds": [
+    {
+      "fold": 0,
+      "validation": {
+        "rows": 16058,
+        "patients": 11206,
+        "positives": 1829,
+        "negatives": 14229
+      },
+      "patient_overlap": 0
+    },
+    {
+      "fold": 1,
+      "validation": {
+        "rows": 15980,
+        "patients": 11205,
+        "positives": 1829,
+        "negatives": 14151
+      },
+      "patient_overlap": 0
+    },
+    {
+      "fold": 2,
+      "validation": {
+        "rows": 15813,
+        "patients": 11200,
+        "positives": 1796,
+        "negatives": 14017
+      },
+      "patient_overlap": 0
+    },
+    {
+      "fold": 3,
+      "validation": {
+        "rows": 15765,
+        "patients": 11170,
+        "positives": 1785,
+        "negatives": 13980
+      },
+      "patient_overlap": 0
+    },
+    {
+      "fold": 4,
+      "validation": {
+        "rows": 15855,
+        "patients": 11200,
+        "positives": 1766,
+        "negatives": 14089
+      },
+      "patient_overlap": 0
+    }
+  ],
+  "medications_post_hoc": {
+    "raw": {
+      "rows": 101766,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 19988,
+        "repaglinide": 1539,
+        "nateglinide": 703,
+        "chlorpropamide": 86,
+        "glimepiride": 5191,
+        "acetohexamide": 1,
+        "glipizide": 12686,
+        "glyburide": 10650,
+        "tolbutamide": 23,
+        "pioglitazone": 7328,
+        "rosiglitazone": 6365,
+        "acarbose": 308,
+        "miglitol": 38,
+        "troglitazone": 3,
+        "tolazamide": 39,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 54383,
+        "glyburide-metformin": 706,
+        "glipizide-metformin": 13,
+        "glimepiride-pioglitazone": 1,
+        "metformin-rosiglitazone": 2,
+        "metformin-pioglitazone": 1
+      },
+      "percent": {
+        "metformin": 19.641137511546095,
+        "repaglinide": 1.5122929072578268,
+        "nateglinide": 0.6908004638091307,
+        "chlorpropamide": 0.08450759585716251,
+        "glimepiride": 5.100917791796867,
+        "acetohexamide": 0.000982646463455378,
+        "glipizide": 12.465853035394925,
+        "glyburide": 10.465184835799777,
+        "tolbutamide": 0.022600868659473694,
+        "pioglitazone": 7.2008332842010105,
+        "rosiglitazone": 6.254544739893481,
+        "acarbose": 0.30265511074425644,
+        "miglitol": 0.03734056561130437,
+        "troglitazone": 0.002947939390366134,
+        "tolazamide": 0.03832321207475974,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.43926262209382,
+        "glyburide-metformin": 0.6937484031994969,
+        "glipizide-metformin": 0.012774404024919915,
+        "glimepiride-pioglitazone": 0.000982646463455378,
+        "metformin-rosiglitazone": 0.001965292926910756,
+        "metformin-pioglitazone": 0.000982646463455378
+      }
+    },
+    "eligible": {
+      "rows": 99316,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 19838,
+        "repaglinide": 1518,
+        "nateglinide": 689,
+        "chlorpropamide": 85,
+        "glimepiride": 5122,
+        "acetohexamide": 1,
+        "glipizide": 12527,
+        "glyburide": 10520,
+        "tolbutamide": 21,
+        "pioglitazone": 7254,
+        "rosiglitazone": 6301,
+        "acarbose": 305,
+        "miglitol": 38,
+        "troglitazone": 3,
+        "tolazamide": 39,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 52950,
+        "glyburide-metformin": 698,
+        "glipizide-metformin": 13,
+        "glimepiride-pioglitazone": 1,
+        "metformin-rosiglitazone": 2,
+        "metformin-pioglitazone": 1
+      },
+      "percent": {
+        "metformin": 19.974626444883,
+        "repaglinide": 1.5284546296669217,
+        "nateglinide": 0.6937452172862378,
+        "chlorpropamide": 0.08558540416448508,
+        "glimepiride": 5.157275766241089,
+        "acetohexamide": 0.0010068871078174715,
+        "glipizide": 12.613274799629465,
+        "glyburide": 10.5924523742398,
+        "tolbutamide": 0.021144629264166902,
+        "pioglitazone": 7.303959080107938,
+        "rosiglitazone": 6.3443956663578875,
+        "acarbose": 0.3071005678843288,
+        "miglitol": 0.03826171009706392,
+        "troglitazone": 0.0030206613234524146,
+        "tolazamide": 0.03926859720488139,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.31467235893512,
+        "glyburide-metformin": 0.7028072012565951,
+        "glipizide-metformin": 0.01308953240162713,
+        "glimepiride-pioglitazone": 0.0010068871078174715,
+        "metformin-rosiglitazone": 0.002013774215634943,
+        "metformin-pioglitazone": 0.0010068871078174715
+      }
+    },
+    "development": {
+      "rows": 79471,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 15829,
+        "repaglinide": 1186,
+        "nateglinide": 542,
+        "chlorpropamide": 68,
+        "glimepiride": 4063,
+        "acetohexamide": 1,
+        "glipizide": 9885,
+        "glyburide": 8328,
+        "tolbutamide": 15,
+        "pioglitazone": 5783,
+        "rosiglitazone": 5098,
+        "acarbose": 244,
+        "miglitol": 29,
+        "troglitazone": 3,
+        "tolazamide": 30,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 42498,
+        "glyburide-metformin": 559,
+        "glipizide-metformin": 7,
+        "glimepiride-pioglitazone": 1,
+        "metformin-rosiglitazone": 1,
+        "metformin-pioglitazone": 1
+      },
+      "percent": {
+        "metformin": 19.917957493928604,
+        "repaglinide": 1.4923682852864566,
+        "nateglinide": 0.6820097897346202,
+        "chlorpropamide": 0.08556580387814423,
+        "glimepiride": 5.1125567817191175,
+        "acetohexamide": 0.0012583206452668268,
+        "glipizide": 12.438499578462585,
+        "glyburide": 10.479294333782134,
+        "tolbutamide": 0.018874809679002402,
+        "pioglitazone": 7.27686829157806,
+        "rosiglitazone": 6.414918649570284,
+        "acarbose": 0.30703023744510577,
+        "miglitol": 0.03649129871273798,
+        "troglitazone": 0.003774961935800481,
+        "tolazamide": 0.037749619358004805,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.47611078254961,
+        "glyburide-metformin": 0.7034012407041562,
+        "glipizide-metformin": 0.008808244516867788,
+        "glimepiride-pioglitazone": 0.0012583206452668268,
+        "metformin-rosiglitazone": 0.0012583206452668268,
+        "metformin-pioglitazone": 0.0012583206452668268
+      }
+    },
+    "train_excluding_0": {
+      "rows": 63413,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 12574,
+        "repaglinide": 985,
+        "nateglinide": 426,
+        "chlorpropamide": 55,
+        "glimepiride": 3204,
+        "acetohexamide": 1,
+        "glipizide": 7905,
+        "glyburide": 6551,
+        "tolbutamide": 11,
+        "pioglitazone": 4641,
+        "rosiglitazone": 4079,
+        "acarbose": 197,
+        "miglitol": 24,
+        "troglitazone": 0,
+        "tolazamide": 25,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 33970,
+        "glyburide-metformin": 452,
+        "glipizide-metformin": 4,
+        "glimepiride-pioglitazone": 1,
+        "metformin-rosiglitazone": 1,
+        "metformin-pioglitazone": 1
+      },
+      "percent": {
+        "metformin": 19.828741740652546,
+        "repaglinide": 1.5533092583539654,
+        "nateglinide": 0.6717865421916641,
+        "chlorpropamide": 0.08673300427357167,
+        "glimepiride": 5.052591739864066,
+        "acetohexamide": 0.0015769637140649394,
+        "glipizide": 12.465898159683345,
+        "glyburide": 10.330689290839418,
+        "tolbutamide": 0.017346600854714334,
+        "pioglitazone": 7.318688596975384,
+        "rosiglitazone": 6.432434989670888,
+        "acarbose": 0.3106618516707931,
+        "miglitol": 0.03784712913755855,
+        "troglitazone": 0.0,
+        "tolazamide": 0.03942409285162348,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.56945736678599,
+        "glyburide-metformin": 0.7127875987573526,
+        "glipizide-metformin": 0.0063078548562597574,
+        "glimepiride-pioglitazone": 0.0015769637140649394,
+        "metformin-rosiglitazone": 0.0015769637140649394,
+        "metformin-pioglitazone": 0.0015769637140649394
+      }
+    },
+    "train_excluding_1": {
+      "rows": 63491,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 12729,
+        "repaglinide": 929,
+        "nateglinide": 437,
+        "chlorpropamide": 56,
+        "glimepiride": 3278,
+        "acetohexamide": 1,
+        "glipizide": 7900,
+        "glyburide": 6681,
+        "tolbutamide": 9,
+        "pioglitazone": 4688,
+        "rosiglitazone": 4066,
+        "acarbose": 198,
+        "miglitol": 24,
+        "troglitazone": 3,
+        "tolazamide": 18,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 33999,
+        "glyburide-metformin": 433,
+        "glipizide-metformin": 4,
+        "glimepiride-pioglitazone": 1,
+        "metformin-rosiglitazone": 1,
+        "metformin-pioglitazone": 1
+      },
+      "percent": {
+        "metformin": 20.04851081255611,
+        "repaglinide": 1.4631995085917688,
+        "nateglinide": 0.6882865287993574,
+        "chlorpropamide": 0.08820147737474603,
+        "glimepiride": 5.162936479186026,
+        "acetohexamide": 0.0015750263816918934,
+        "glipizide": 12.442708415365958,
+        "glyburide": 10.52275125608354,
+        "tolbutamide": 0.01417523743522704,
+        "pioglitazone": 7.383723677371596,
+        "rosiglitazone": 6.404057267959239,
+        "acarbose": 0.3118552235749949,
+        "miglitol": 0.03780063316060544,
+        "troglitazone": 0.00472507914507568,
+        "tolazamide": 0.02835047487045408,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.54932195114268,
+        "glyburide-metformin": 0.6819864232725898,
+        "glipizide-metformin": 0.006300105526767573,
+        "glimepiride-pioglitazone": 0.0015750263816918934,
+        "metformin-rosiglitazone": 0.0015750263816918934,
+        "metformin-pioglitazone": 0.0015750263816918934
+      }
+    },
+    "train_excluding_2": {
+      "rows": 63658,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 12719,
+        "repaglinide": 945,
+        "nateglinide": 419,
+        "chlorpropamide": 54,
+        "glimepiride": 3247,
+        "acetohexamide": 0,
+        "glipizide": 7984,
+        "glyburide": 6730,
+        "tolbutamide": 13,
+        "pioglitazone": 4567,
+        "rosiglitazone": 4073,
+        "acarbose": 192,
+        "miglitol": 22,
+        "troglitazone": 3,
+        "tolazamide": 28,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 33980,
+        "glyburide-metformin": 459,
+        "glipizide-metformin": 7,
+        "glimepiride-pioglitazone": 1,
+        "metformin-rosiglitazone": 0,
+        "metformin-pioglitazone": 1
+      },
+      "percent": {
+        "metformin": 19.9802067297119,
+        "repaglinide": 1.4844952716076534,
+        "nateglinide": 0.6582047818027585,
+        "chlorpropamide": 0.08482830123472306,
+        "glimepiride": 5.100694335354551,
+        "acetohexamide": 0.0,
+        "glipizide": 12.542021427000535,
+        "glyburide": 10.572119764994188,
+        "tolbutamide": 0.02042162807502592,
+        "pioglitazone": 7.174275032203337,
+        "rosiglitazone": 6.398253165352352,
+        "acarbose": 0.3016117377234597,
+        "miglitol": 0.0345596782808131,
+        "troglitazone": 0.004712683401929058,
+        "tolazamide": 0.043985045084671215,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.37899399918314,
+        "glyburide-metformin": 0.721040560495146,
+        "glipizide-metformin": 0.010996261271167804,
+        "glimepiride-pioglitazone": 0.0015708944673096862,
+        "metformin-rosiglitazone": 0.0,
+        "metformin-pioglitazone": 0.0015708944673096862
+      }
+    },
+    "train_excluding_3": {
+      "rows": 63706,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 12663,
+        "repaglinide": 931,
+        "nateglinide": 451,
+        "chlorpropamide": 54,
+        "glimepiride": 3264,
+        "acetohexamide": 1,
+        "glipizide": 7930,
+        "glyburide": 6649,
+        "tolbutamide": 15,
+        "pioglitazone": 4663,
+        "rosiglitazone": 4105,
+        "acarbose": 200,
+        "miglitol": 19,
+        "troglitazone": 3,
+        "tolazamide": 28,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 34081,
+        "glyburide-metformin": 443,
+        "glipizide-metformin": 6,
+        "glimepiride-pioglitazone": 1,
+        "metformin-rosiglitazone": 1,
+        "metformin-pioglitazone": 1
+      },
+      "percent": {
+        "metformin": 19.87724861080589,
+        "repaglinide": 1.4614008099708033,
+        "nateglinide": 0.7079395975261357,
+        "chlorpropamide": 0.08476438640002512,
+        "glimepiride": 5.1235362446237405,
+        "acetohexamide": 0.0015697108592597243,
+        "glipizide": 12.447807113929613,
+        "glyburide": 10.437007503217908,
+        "tolbutamide": 0.023545662888895865,
+        "pioglitazone": 7.319561736728095,
+        "rosiglitazone": 6.443663077261169,
+        "acarbose": 0.3139421718519449,
+        "miglitol": 0.029824506325934762,
+        "troglitazone": 0.004709132577779173,
+        "tolazamide": 0.04395190405927228,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.49731579443067,
+        "glyburide-metformin": 0.6953819106520579,
+        "glipizide-metformin": 0.009418265155558346,
+        "glimepiride-pioglitazone": 0.0015697108592597243,
+        "metformin-rosiglitazone": 0.0015697108592597243,
+        "metformin-pioglitazone": 0.0015697108592597243
+      }
+    },
+    "train_excluding_4": {
+      "rows": 63616,
+      "selected": [
+        "metformin",
+        "repaglinide",
+        "glimepiride",
+        "glipizide",
+        "glyburide",
+        "pioglitazone",
+        "rosiglitazone",
+        "insulin"
+      ],
+      "counts": {
+        "metformin": 12631,
+        "repaglinide": 954,
+        "nateglinide": 435,
+        "chlorpropamide": 53,
+        "glimepiride": 3259,
+        "acetohexamide": 1,
+        "glipizide": 7821,
+        "glyburide": 6701,
+        "tolbutamide": 12,
+        "pioglitazone": 4573,
+        "rosiglitazone": 4069,
+        "acarbose": 189,
+        "miglitol": 27,
+        "troglitazone": 3,
+        "tolazamide": 21,
+        "examide": 0,
+        "citoglipton": 0,
+        "insulin": 33962,
+        "glyburide-metformin": 449,
+        "glipizide-metformin": 7,
+        "glimepiride-pioglitazone": 0,
+        "metformin-rosiglitazone": 1,
+        "metformin-pioglitazone": 0
+      },
+      "percent": {
+        "metformin": 19.855067907444667,
+        "repaglinide": 1.499622736418511,
+        "nateglinide": 0.6837902414486922,
+        "chlorpropamide": 0.08331237424547283,
+        "glimepiride": 5.122925050301811,
+        "acetohexamide": 0.0015719315895372234,
+        "glipizide": 12.294076961770624,
+        "glyburide": 10.533513581488934,
+        "tolbutamide": 0.01886317907444668,
+        "pioglitazone": 7.1884431589537225,
+        "rosiglitazone": 6.396189637826962,
+        "acarbose": 0.2970950704225352,
+        "miglitol": 0.04244215291750503,
+        "troglitazone": 0.00471579476861167,
+        "tolazamide": 0.03301056338028169,
+        "examide": 0.0,
+        "citoglipton": 0.0,
+        "insulin": 53.38594064386318,
+        "glyburide-metformin": 0.7057972837022133,
+        "glipizide-metformin": 0.011003521126760563,
+        "glimepiride-pioglitazone": 0.0,
+        "metformin-rosiglitazone": 0.0015719315895372234,
+        "metformin-pioglitazone": 0.0
+      }
+    }
+  },
+  "selection_historical": {
+    "algorithm": "xgboost",
+    "params": {
+      "n_estimators": 400,
+      "max_depth": 3,
+      "learning_rate": 0.05
+    },
+    "reason": "highest mean CV ROC-AUC, more than 0.005 ROC-AUC or 0.01 F1 above Logistic Regression"
+  },
+  "configurations": {
+    "logistic_regression": {
+      "C": 0.1
+    },
+    "random_forest": {
+      "n_estimators": 300,
+      "max_depth": 20,
+      "min_samples_leaf": 20
+    },
+    "xgboost": {
+      "n_estimators": 400,
+      "max_depth": 3,
+      "learning_rate": 0.05
+    }
+  },
+  "cv_roc_auc": [
+    {
+      "statistic": "fold_0",
+      "logistic_regression": "0.6661991902275215",
+      "random_forest": "0.670513299197486",
+      "xgboost": "0.672390121422836",
+      "xgboost_minus_random_forest": "0.001876822225350"
+    },
+    {
+      "statistic": "fold_1",
+      "logistic_regression": "0.6759561859146404",
+      "random_forest": "0.6805284439150197",
+      "xgboost": "0.6793309210943947",
+      "xgboost_minus_random_forest": "-0.0011975228206250"
+    },
+    {
+      "statistic": "fold_2",
+      "logistic_regression": "0.6672887503926588",
+      "random_forest": "0.6766673557228393",
+      "xgboost": "0.6754669361877313",
+      "xgboost_minus_random_forest": "-0.0012004195351080"
+    },
+    {
+      "statistic": "fold_3",
+      "logistic_regression": "0.6642382274798331",
+      "random_forest": "0.6671808065143081",
+      "xgboost": "0.6702813543156891",
+      "xgboost_minus_random_forest": "0.0031005478013810"
+    },
+    {
+      "statistic": "fold_4",
+      "logistic_regression": "0.6393145677129223",
+      "random_forest": "0.6516442511916841",
+      "xgboost": "0.6500376348800905",
+      "xgboost_minus_random_forest": "-0.0016066163115936"
+    },
+    {
+      "statistic": "mean",
+      "logistic_regression": "0.66259938434551522",
+      "random_forest": "0.66930683130826744",
+      "xgboost": "0.66950139358014832",
+      "xgboost_minus_random_forest": "0.00019456227188088"
+    },
+    {
+      "statistic": "sd_ddof_0",
+      "logistic_regression": "0.01231439317954069",
+      "random_forest": "0.009980422753776502",
+      "xgboost": "0.010198022355225529",
+      "xgboost_minus_random_forest": "0.0019184822065833303"
+    },
+    {
+      "statistic": "min",
+      "logistic_regression": "0.6393145677129223",
+      "random_forest": "0.6516442511916841",
+      "xgboost": "0.6500376348800905",
+      "xgboost_minus_random_forest": "-0.0016066163115936"
+    },
+    {
+      "statistic": "max",
+      "logistic_regression": "0.6759561859146404",
+      "random_forest": "0.6805284439150197",
+      "xgboost": "0.6793309210943947",
+      "xgboost_minus_random_forest": "0.0031005478013810"
+    }
+  ],
+  "positive_class": 1,
+  "score_column": 1,
+  "baseline": 0.11579743008314437,
+  "inference": {
+    "full": {
+      "roc_auc": 0.6794242472895001,
+      "brier": 0.21895963384054504,
+      "ece": 0.34171593790016475,
+      "mean_predicted": 0.45751336798330916,
+      "average_precision": 0.2340058227528272,
+      "unique_thresholds": 19821,
+      "features": 30
+    },
+    "platform": {
+      "roc_auc": 0.6473759173609228,
+      "brier": 0.22560276577855556,
+      "ece": 0.34954216565479707,
+      "mean_predicted": 0.4653395957379414,
+      "average_precision": 0.20873709245442296,
+      "unique_thresholds": 19806,
+      "features": 26
+    }
+  },
+  "calibration_historical": {
+    "full": {
+      "development_brier": {
+        "uncalibrated": 0.2211344517307191,
+        "sigmoid": 0.09597782415766865,
+        "isotonic": 0.09604838275527001
+      },
+      "test_sigmoid": {
+        "brier": 0.09713344907132945,
+        "brier_reference_prevalence": 0.10238838526928366,
+        "brier_skill_score": 0.051323557688048416,
+        "mean_predicted": 0.1126472881883096,
+        "observed_rate": 0.11579743008314437,
+        "calibration_in_the_large": -0.003150141894834771,
+        "calibration_slope": 1.0789527398796372,
+        "calibration_intercept": 0.18416668287184032,
+        "ece": 0.006499320818474602,
+        "roc_auc": 0.6794242472895001
+      },
+      "test_raw_slope": 1.1054578880934862
+    },
+    "platform": {
+      "development_brier": {
+        "uncalibrated": 0.22678273718225334,
+        "sigmoid": 0.0971833400562454,
+        "isotonic": 0.097248115149734
+      },
+      "test_sigmoid": {
+        "brier": 0.09874550084045584,
+        "brier_reference_prevalence": 0.10238838526928366,
+        "brier_skill_score": 0.03557907881100919,
+        "mean_predicted": 0.11285302143724144,
+        "observed_rate": 0.11579743008314437,
+        "calibration_in_the_large": -0.002944408645902938,
+        "calibration_slope": 1.0480368979231143,
+        "calibration_intercept": 0.12417177204096998,
+        "ece": 0.006062732599238663,
+        "roc_auc": 0.6473759173609228
+      },
+      "test_raw_slope": 1.0159715997126835
+    }
+  },
+  "thresholds": [
+    {
+      "model": "full",
+      "threshold": "0.50",
+      "tn": 11646,
+      "fp": 5901,
+      "fn": 956,
+      "tp": 1342,
+      "accuracy": 0.654472159234064,
+      "precision": 0.18528234157117215,
+      "recall": 0.5839860748476936,
+      "f1": 0.2813122314222828,
+      "specificity": 0.6637031971277141
+    },
+    {
+      "model": "full",
+      "threshold": "0.55",
+      "tn": 13741,
+      "fp": 3806,
+      "fn": 1242,
+      "tp": 1056,
+      "accuracy": 0.7456286218190981,
+      "precision": 0.2171945701357466,
+      "recall": 0.4595300261096606,
+      "f1": 0.29497206703910617,
+      "specificity": 0.7830968256682054
+    },
+    {
+      "model": "platform",
+      "threshold": "0.50",
+      "tn": 11524,
+      "fp": 6023,
+      "fn": 1043,
+      "tp": 1255,
+      "accuracy": 0.6439405391786344,
+      "precision": 0.17243748282495192,
+      "recall": 0.5461270670147955,
+      "f1": 0.2621136173767753,
+      "specificity": 0.6567504416709409
+    }
+  ],
+  "full_change_055_minus_050": {
+    "tn": 2095,
+    "fp": -2095,
+    "fn": 286,
+    "tp": -286,
+    "accuracy": 0.09115646258503407,
+    "precision": 0.03191222856457446,
+    "recall": -0.12445604873803301,
+    "f1": 0.01365983561682338,
+    "specificity": 0.11939362854049129
+  }
+}

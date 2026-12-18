@@ -1,0 +1,263 @@
+{
+  "model_version": "uci_readmission_v1",
+  "artifact": "platform.joblib",
+  "artifact_sha256": "936d5992cd97bfe9cd811ff82622eef6a6348d47adf6f6acd3a1030df9bd9419",
+  "algorithm": "xgboost",
+  "score": {
+    "name": "risk_score",
+    "meaning": "uncalibrated model score for ranking (class-weighted training); not a probability"
+  },
+  "features": [
+    {
+      "name": "time_in_hospital",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "num_lab_procedures",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "num_medications",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "number_outpatient",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "number_emergency",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "number_inpatient",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "number_diagnoses",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "rare_diabetes_medications",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "age_decade",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "gender_female",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "diabetes_medication",
+      "type": "numeric",
+      "missing_value": null
+    },
+    {
+      "name": "admission_type",
+      "type": "categorical",
+      "categories": [
+        "elective",
+        "emergency",
+        "missing",
+        "newborn",
+        "trauma_center",
+        "urgent"
+      ],
+      "missing_value": "missing"
+    },
+    {
+      "name": "admission_source",
+      "type": "categorical",
+      "categories": [
+        "clinic_referral",
+        "court_law_enforcement",
+        "emergency_room",
+        "extramural_birth",
+        "hmo_referral",
+        "missing",
+        "normal_delivery",
+        "physician_referral",
+        "sick_baby",
+        "transfer_from_a_hospital",
+        "transfer_from_a_skilled_nursing_facility_(snf)",
+        "transfer_from_ambulatory_surgery_center",
+        "transfer_from_another_health_care_facility",
+        "transfer_from_critial_access_hospital",
+        "transfer_from_hospital_inpt_same_fac_reslt_in_a_sep_claim"
+      ],
+      "missing_value": "missing"
+    },
+    {
+      "name": "diag_1_group",
+      "type": "categorical",
+      "categories": [
+        "circulatory",
+        "diabetes",
+        "digestive",
+        "genitourinary",
+        "injury",
+        "missing",
+        "musculoskeletal",
+        "neoplasms",
+        "other",
+        "respiratory"
+      ],
+      "missing_value": "missing"
+    },
+    {
+      "name": "diag_2_group",
+      "type": "categorical",
+      "categories": [
+        "circulatory",
+        "diabetes",
+        "digestive",
+        "genitourinary",
+        "injury",
+        "missing",
+        "musculoskeletal",
+        "neoplasms",
+        "other",
+        "respiratory"
+      ],
+      "missing_value": "missing"
+    },
+    {
+      "name": "diag_3_group",
+      "type": "categorical",
+      "categories": [
+        "circulatory",
+        "diabetes",
+        "digestive",
+        "genitourinary",
+        "injury",
+        "missing",
+        "musculoskeletal",
+        "neoplasms",
+        "other",
+        "respiratory"
+      ],
+      "missing_value": "missing"
+    },
+    {
+      "name": "max_glu_serum",
+      "type": "categorical",
+      "categories": [
+        ">200",
+        ">300",
+        "norm",
+        "not_measured"
+      ],
+      "missing_value": "not_measured"
+    },
+    {
+      "name": "a1c_result",
+      "type": "categorical",
+      "categories": [
+        ">7",
+        ">8",
+        "norm",
+        "not_measured"
+      ],
+      "missing_value": "not_measured"
+    },
+    {
+      "name": "med_metformin",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    },
+    {
+      "name": "med_repaglinide",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    },
+    {
+      "name": "med_glimepiride",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    },
+    {
+      "name": "med_glipizide",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    },
+    {
+      "name": "med_glyburide",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    },
+    {
+      "name": "med_pioglitazone",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    },
+    {
+      "name": "med_rosiglitazone",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    },
+    {
+      "name": "med_insulin",
+      "type": "categorical",
+      "categories": [
+        "down",
+        "no",
+        "steady",
+        "up"
+      ],
+      "missing_value": null
+    }
+  ]
+}

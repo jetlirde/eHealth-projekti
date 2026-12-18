@@ -1,0 +1,12 @@
+stage,category,events,percent_of_82,include_in_expanded_sum,seed_42,seed_43,seed_44,seed_45,seed_46,method,evidence_strength,limitation,source
+Local protocol,CABG ward signature,46,56.09756098,True,7,11,9,14,5,Ward admission and CABG history,"Strong signature, branch unobserved",No proof of repeat surgery,"dataset.json lines 305-400, heart/cabg/postop.json"
+Local protocol,CHF reason,10,12.19512195,True,3,4,0,3,0,Chronic congestive heart failure reason,"Direct reason, weak path attribution",Flare and routing uncertain,"dataset.json lines 305-400, congestive_heart_failure.json"
+Local protocol,CABG work-up,2,2.43902439,True,1,1,0,0,0,"Abnormal cardiac imaging prefix, testing and scheduling corroborate",Supported pathway inference,Elective intent unconfirmed,"dataset.json lines 305-400, heart/cabg/cabg_referral.json"
+Local protocol,Initially unclassified,24,29.26829268,False,0,8,3,4,9,No protocol signature,Exact residual,Parent subtotal replaced by seven children in final sum,dataset.json lines 305-400
+Post hoc within 24,Aortic valve pathway,7,8.53658537,True,0,4,1,1,1,"Valve reason and procedure, referral or work-up","Five interventions, two planning signals",Seven operations cannot be inferred,"unclassified_trace.json lines 29-47,74-165,215-235,303-340"
+Post hoc within 24,Dental inpatient coding,9,10.97560976,True,0,2,1,1,5,"Caries, dental procedures or D9221",Strong coding evidence,Admission necessity unknown,"unclassified_trace.json lines 48-73,166-183,249-274,341-381,395-408"
+Post hoc within 24,Sleep testing,2,2.43902439,True,0,0,1,0,1,Apnea assessment and monitoring,Direct test evidence,Planning inferred,"unclassified_trace.json lines 184-198,288-302"
+Post hoc within 24,Tubal pregnancy treatment,3,3.65853659,True,0,1,0,1,1,Tubal pregnancy and methotrexate,Direct treatment evidence,Urgency and relation unknown,"unclassified_trace.json lines 3-15,236-248,275-287"
+Post hoc within 24,Patellar tendon rupture care,1,1.2195122,True,0,1,0,0,0,Tendon rupture and knee manipulation,Direct reason and procedure,Urgency unclear given non-urgent admission type,unclassified_trace.json lines 16-28
+Post hoc within 24,Breast lesion excision,1,1.2195122,True,0,0,0,0,1,Recorded lesion excision,Direct procedure,Elective status inferred,unclassified_trace.json lines 382-394
+Post hoc within 24,CABG-associated ICU transfer,1,1.2195122,True,0,0,0,1,0,ICU transfer with CABG history,"Direct transfer, indirect association",No proof of new surgery or intent,unclassified_trace.json lines 199-214

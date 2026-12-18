@@ -1,0 +1,185 @@
+# =====================================================================
+# eHealth thesis repository - .gitignore
+# Odoo 19 CE itself lives OUTSIDE this repository (../odoo19ce).
+# =====================================================================
+
+# --- Python -----------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Virtual environments ---------------------------------------------
+.venv/
+.venv-ml/
+venv/
+env/
+ENV/
+.conda/
+
+# --- Secrets & local configuration ------------------------------------
+# The real Odoo config holds machine-specific paths and may hold the DB
+# password; only the template (odoo.conf.example) is versioned.
+.env
+.env.*
+!.env.example
+config/odoo.conf
+*.local.conf
+secrets/
+*.secret
+*.pem
+*.key
+pgpass.conf
+.pgpass
+
+# --- IDE / editor / OS ------------------------------------------------
+.vscode/*
+!.vscode/settings.json.example
+!.vscode/launch.json.example
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Logs & temporary files -------------------------------------------
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+~$*
+
+# --- PostgreSQL / Odoo runtime artifacts ------------------------------
+*.dump
+*.sql.gz
+*.backup
+pgdata/
+filestore/
+.odoo_data/
+
+# --- Synthea generated datasets (regenerate, do not version) ----------
+data/synthea/raw/*
+!data/synthea/raw/.gitkeep
+data/synthea/fhir/*
+!data/synthea/fhir/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+synthea*.jar
+output/
+
+# --- Public ML datasets (downloaded by scripts/download_uci_diabetes.py) --
+data/uci_diabetes/raw/*
+!data/uci_diabetes/raw/.gitkeep
+
+# --- Machine Learning model binaries ----------------------------------
+ml/models/*
+!ml/models/.gitkeep
+!ml/models/README.md
+# generated metrics and figures (regenerate with ml/src/uci_models.py)
+ml/results/*
+!ml/results/.gitkeep
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.onnx
+*.ubj
+mlruns/
+wandb/
+
+# --- Jupyter ----------------------------------------------------------
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+/odoo/custom_addons/ehealth_core/tests/data/
+/ml/experiments/
+*.zip
+
+# Include only the specific archived research outputs.
+/ml/experiments/*
+!/ml/models/
+!/ml/results/
+!/ml/experiments/
+!/ml/experiments/phase5/
+!/ml/results/thesis_phase3/
+!/ml/results/thesis_phase4/
+!/ml/results/thesis_phase5/
+!/ml/results/final_validation/
+!/ml/results/synthea_extended/
+!/ml/models/uci_readmission_v1/
+!/ml/results/uci_model_comparison/
+!/ml/results/synthea_extended/stage1_5000/
+/ml/experiments/**/*
+/ml/models/**/*
+/ml/results/**/*
+!/ml/experiments/
+!/ml/experiments/phase5/
+!/ml/experiments/phase5/disposition27.joblib
+!/ml/models/
+!/ml/models/uci_readmission_v1/
+!/ml/models/uci_readmission_v1/full.joblib
+!/ml/models/uci_readmission_v1/metadata.json
+!/ml/models/uci_readmission_v1/platform.joblib
+!/ml/results/
+!/ml/results/final_validation/
+!/ml/results/final_validation/calibration_curves.pdf
+!/ml/results/final_validation/confusion_matrix.pdf
+!/ml/results/final_validation/model_validation.json
+!/ml/results/synthea_extended/
+!/ml/results/synthea_extended/protocol.json
+!/ml/results/synthea_extended/stage1_5000/
+!/ml/results/synthea_extended/stage1_5000/dataset.json
+!/ml/results/synthea_extended/stage1_5000/events_by_batch_and_mechanism.pdf
+!/ml/results/thesis_phase3/
+!/ml/results/thesis_phase3/cross_validation_metrics.csv
+!/ml/results/thesis_phase3/cross_validation_metrics.md
+!/ml/results/thesis_phase3/evaluation_summary.json
+!/ml/results/thesis_phase3/precision_recall_curve.pdf
+!/ml/results/thesis_phase3/precision_recall_curve.png
+!/ml/results/thesis_phase3/precision_recall_curve.svg
+!/ml/results/thesis_phase3/threshold_metrics.csv
+!/ml/results/thesis_phase4/
+!/ml/results/thesis_phase4/final_feature_mapping.csv
+!/ml/results/thesis_phase4/final_feature_mapping.md
+!/ml/results/thesis_phase4/synthea_batches.csv
+!/ml/results/thesis_phase4/synthea_cohort_flow.csv
+!/ml/results/thesis_phase4/synthea_event_accounting.csv
+!/ml/results/thesis_phase4/synthea_fold_distribution.csv
+!/ml/results/thesis_phase4/synthea_protocol_criteria.csv
+!/ml/results/thesis_phase5/
+!/ml/results/thesis_phase5/auc_sq.pdf
+!/ml/results/thesis_phase5/auc_sq.png
+!/ml/results/thesis_phase5/auc_sq.svg
+!/ml/results/thesis_phase5/confusion.csv
+!/ml/results/thesis_phase5/fhir.json
+!/ml/results/thesis_phase5/fhir_codes.csv
+!/ml/results/thesis_phase5/fhir_coverage.csv
+!/ml/results/thesis_phase5/fhir_inputs.csv
+!/ml/results/thesis_phase5/intervals.csv
+!/ml/results/thesis_phase5/mapping_sq.csv
+!/ml/results/thesis_phase5/metrics_sq.csv
+!/ml/results/thesis_phase5/provenance.csv
+!/ml/results/thesis_phase5/provenance.json
+!/ml/results/thesis_phase5/tables_sq.md
+!/ml/results/thesis_phase5/uci.json
+!/ml/results/thesis_phase5/uci_disposition.csv
+!/ml/results/uci_model_comparison/
+!/ml/results/uci_model_comparison/results.json
+!/ml/results/uci_model_comparison/roc_curves.pdf

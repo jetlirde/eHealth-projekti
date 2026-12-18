@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="ehealth_encounter_view_list" model="ir.ui.view">
+        <field name="name">ehealth.encounter.list</field>
+        <field name="model">ehealth.encounter</field>
+        <field name="arch" type="xml">
+            <list string="Encounters">
+                <field name="period_start"/>
+                <field name="period_end"/>
+                <field name="patient_id"/>
+                <field name="encounter_class"/>
+                <field name="type_display"/>
+                <field name="reason_display" optional="show"/>
+                <field name="duration_hours" invisible="not period_end" optional="show"/>
+                <field name="status" optional="hide"/>
+                <field name="fhir_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ehealth_encounter_view_form" model="ir.ui.view">
+        <field name="name">ehealth.encounter.form</field>
+        <field name="model">ehealth.encounter</field>
+        <field name="arch" type="xml">
+            <form string="Encounter">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Encounter">
+                            <field name="patient_id"/>
+                            <field name="fhir_id" readonly="id"/>
+                            <field name="status"/>
+                            <field name="encounter_class"/>
+                        </group>
+                        <group string="Period">
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="duration_hours" invisible="not period_end"/>
+                        </group>
+                        <group string="Type (SNOMED CT)">
+                            <field name="type_display"/>
+                            <field name="type_code"/>
+                        </group>
+                        <group string="Reason (SNOMED CT)">
+                            <field name="reason_display"/>
+                            <field name="reason_code"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Observations" name="observations">
+                            <field name="observation_ids" readonly="1">
+                                <list>
+                                    <field name="effective_datetime"/>
+                                    <field name="category"/>
+                                    <field name="code_display"/>
+                                    <field name="value_summary"/>
+                                    <field name="code" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Conditions" name="conditions">
+                            <field name="condition_ids" readonly="1">
+                                <list>
+                                    <field name="onset_datetime"/>
+                                    <field name="abatement_datetime"/>
+                                    <field name="code_display"/>
+                                    <field name="clinical_status"/>
+                                    <field name="code" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Medications" name="medications">
+                            <field name="medication_request_ids" readonly="1">
+                                <list>
+                                    <field name="authored_on"/>
+                                    <field name="medication_display"/>
+                                    <field name="status"/>
+                                    <field name="category"/>
+                                    <field name="reason_condition_id" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ehealth_encounter_view_search" model="ir.ui.view">
+        <field name="name">ehealth.encounter.search</field>
+        <field name="model">ehealth.encounter</field>
+        <field name="arch" type="xml">
+            <search string="Encounters">
+                <field name="patient_id"/>
+                <field name="type_display" filter_domain="['|', ('type_display', 'ilike', self), ('type_code', '=', self)]"/>
+                <field name="reason_display" filter_domain="['|', ('reason_display', 'ilike', self), ('reason_code', '=', self)]"/>
+                <field name="fhir_id"/>
+                <filter string="Inpatient (IMP)" name="class_imp" domain="[('encounter_class', '=', 'IMP')]"/>
+                <filter string="Emergency (EMER)" name="class_emer" domain="[('encounter_class', '=', 'EMER')]"/>
+                <filter string="Ambulatory (AMB)" name="class_amb" domain="[('encounter_class', '=', 'AMB')]"/>
+                <filter string="Virtual (VR)" name="class_vr" domain="[('encounter_class', '=', 'VR')]"/>
+                <filter string="Home health (HH)" name="class_hh" domain="[('encounter_class', '=', 'HH')]"/>
+                <separator/>
+                <filter name="filter_period_start" date="period_start"/>
+                <group>
+                    <filter string="Patient" name="group_patient" context="{'group_by': 'patient_id'}"/>
+                    <filter string="Class" name="group_class" context="{'group_by': 'encounter_class'}"/>
+                    <filter string="Type" name="group_type" context="{'group_by': 'type_display'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Admission Month" name="group_period_start" context="{'group_by': 'period_start:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ehealth_encounter_action" model="ir.actions.act_window">
+        <field name="name">Encounters</field>
+        <field name="res_model">ehealth.encounter</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="ehealth_encounter_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No encounters yet</p>
+            <p>Encounters are imported from FHIR R4 Encounter resources and always belong to one patient.</p>
+        </field>
+    </record>
+
+</odoo>

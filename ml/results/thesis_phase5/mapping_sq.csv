@@ -1,0 +1,7 @@
+Kodi FHIR,Të gjitha vizitat,Daljet e pranueshme,ID në UCI,Lidhja,Shënime
+01,1050,643,1,Përputhje sipas kategorisë,Shtëpi ose vetëkujdes. Pa dëshmi për shërbim në shtëpi.
+1,152,6,1,Përafrim,Variant pa zero. Interpretimi mbështetet te teksti për shtëpinë.
+02,68,0,2,Përputhje sipas kategorisë,Transferim në një spital tjetër afatshkurtër.
+04,58,58,4?,E pasigurt,Kujdes mbështetës. Nuk dëshmon institucion ICF. Pa rikodim.
+41,42,0,20?,"Përafrim, përjashtim",Vdekje në institucion. Kushtet Medicaid dhe hospice nuk verifikohen.
+50,36,0,13,"Përputhje, përjashtim",Hospice në shtëpi.

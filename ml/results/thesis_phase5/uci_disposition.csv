@@ -1,0 +1,31 @@
+id,description,level,raw,development,holdout
+1,Discharged to home,discharged_to_home,60234,48173,12059
+2,Discharged/transferred to another short term hospital,discharged_transferred_to_another_short_term_hospital,2128,1675,453
+3,Discharged/transferred to SNF,discharged_transferred_to_snf,13954,11196,2758
+4,Discharged/transferred to ICF,discharged_transferred_to_icf,815,661,154
+5,Discharged/transferred to another type of inpatient care institution,discharged_transferred_to_another_type_of_inpatient_care_institution,1184,947,237
+6,Discharged/transferred to home with home health service,discharged_transferred_to_home_with_home_health_service,12902,10337,2565
+7,Left AMA,left_ama,623,492,131
+8,Discharged/transferred to home under care of Home IV provider,discharged_transferred_to_home_under_care_of_home_iv_provider,108,86,22
+9,Admitted as an inpatient to this hospital,admitted_as_an_inpatient_to_this_hospital,21,0,0
+10,Neonate discharged to another hospital for neonatal aftercare,neonate_discharged_to_another_hospital_for_neonatal_aftercare,6,5,1
+11,Expired,expired,1642,0,0
+12,Still patient or expected to return for outpatient services,still_patient_or_expected_to_return_for_outpatient_services,3,0,0
+13,Hospice / home,hospice_home,399,0,0
+14,Hospice / medical facility,hospice_medical_facility,372,0,0
+15,Discharged/transferred within this institution to Medicare approved swing bed,discharged_transferred_within_this_institution_to_medicare_approved_swing_bed,63,46,17
+16,Discharged/transferred/referred another institution for outpatient services,discharged_transferred_referred_another_institution_for_outpatient_services,11,10,1
+17,Discharged/transferred/referred to this institution for outpatient services,discharged_transferred_referred_to_this_institution_for_outpatient_services,14,11,3
+18,NULL,missing,3691,2941,750
+19,"Expired at home. Medicaid only, hospice.",expired_at_home_medicaid_only_hospice,8,0,0
+20,"Expired in a medical facility. Medicaid only, hospice.",expired_in_a_medical_facility_medicaid_only_hospice,2,0,0
+21,"Expired, place unknown. Medicaid only, hospice.",expired_place_unknown_medicaid_only_hospice,0,0,0
+22,Discharged/transferred to another rehab fac including rehab units of a hospital .,discharged_transferred_to_another_rehab_fac_including_rehab_units_of_a_hospital,1993,1609,383
+23,Discharged/transferred to a long term care hospital.,discharged_transferred_to_a_long_term_care_hospital,412,321,91
+24,Discharged/transferred to a nursing facility certified under Medicaid but not certified under Medicare.,discharged_transferred_to_a_nursing_facility_certified_under_medicaid_but_not_certified_under_medicare,48,37,11
+25,Not Mapped,missing,989,800,189
+26,Unknown/Invalid,missing,0,0,0
+27,Discharged/transferred to a federal health care facility.,discharged_transferred_to_a_federal_health_care_facility,5,4,1
+28,Discharged/transferred/referred to a psychiatric hospital of psychiatric distinct part unit of a hospital,discharged_transferred_referred_to_a_psychiatric_hospital_of_psychiatric_distinct_part_unit_of_a_hospital,139,120,19
+29,Discharged/transferred to a Critical Access Hospital (CAH).,discharged_transferred_to_a_critical_access_hospital_(cah),0,0,0
+30,Discharged/transferred to another Type of Health Care Institution not Defined Elsewhere,discharged_transferred_to_another_type_of_health_care_institution_not_defined_elsewhere,0,0,0

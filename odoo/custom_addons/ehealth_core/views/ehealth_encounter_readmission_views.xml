@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 30-day readmission model score on the Encounter form (thesis prototype, research/demo only). -->
+    <record id="ehealth_encounter_view_form_readmission" model="ir.ui.view">
+        <field name="name">ehealth.encounter.form.readmission</field>
+        <field name="model">ehealth.encounter</field>
+        <field name="inherit_id" ref="ehealth_encounter_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_calculate_readmission_risk" type="object" string="Calculate Readmission Risk"
+                            class="btn-secondary" groups="ehealth_core.group_ehealth_manager"
+                            invisible="encounter_class != 'IMP' or not period_end"/>
+                </header>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <div name="readmission_risk" invisible="encounter_class != 'IMP'">
+                    <separator string="30-Day Readmission Risk"/>
+                    <p class="text-muted" invisible="readmission_scored_at">
+                        No model score has been calculated for this encounter.
+                    </p>
+                    <group invisible="not readmission_scored_at">
+                        <group>
+                            <field name="readmission_risk_score"/>
+                            <field name="readmission_model_version"/>
+                            <field name="readmission_scored_at"/>
+                        </group>
+                        <group>
+                            <field name="readmission_score_basis"/>
+                            <field name="readmission_feature_cutoff"/>
+                            <field name="readmission_cutoff_ns" groups="base.group_no_one" invisible="not readmission_cutoff_ns"/>
+                            <field name="readmission_feature_hash" groups="base.group_no_one"/>
+                            <field name="readmission_model_artifact" groups="base.group_no_one"/>
+                        </group>
+                        <field name="readmission_score_note" colspan="2" invisible="not readmission_score_note"/>
+                    </group>
+                    <p class="text-muted small">
+                        Model score for research/demonstration purposes only; it is not a calibrated clinical
+                        probability of readmission. The model was trained on historical US inpatient diabetes data
+                        (UCI Diabetes 130-US Hospitals, 1999-2008), reaches modest discrimination (ROC-AUC about 0.65)
+                        and is not validated for this patient population.
+                    </p>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="ehealth_condition_view_list" model="ir.ui.view">
+        <field name="name">ehealth.condition.list</field>
+        <field name="model">ehealth.condition</field>
+        <field name="arch" type="xml">
+            <list string="Conditions">
+                <field name="onset_datetime"/>
+                <field name="abatement_datetime"/>
+                <field name="patient_id"/>
+                <field name="code_display"/>
+                <field name="clinical_status"/>
+                <field name="code" optional="show"/>
+                <field name="verification_status" optional="hide"/>
+                <field name="encounter_id" optional="hide"/>
+                <field name="fhir_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ehealth_condition_view_form" model="ir.ui.view">
+        <field name="name">ehealth.condition.form</field>
+        <field name="model">ehealth.condition</field>
+        <field name="arch" type="xml">
+            <form string="Condition">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Condition">
+                            <field name="patient_id"/>
+                            <field name="encounter_id"/>
+                            <field name="fhir_id" readonly="id"/>
+                            <field name="clinical_status"/>
+                            <field name="verification_status"/>
+                        </group>
+                        <group string="Timeline">
+                            <field name="onset_datetime"/>
+                            <field name="recorded_datetime"/>
+                            <field name="abatement_datetime"/>
+                        </group>
+                        <group string="Code">
+                            <field name="code_display"/>
+                            <field name="code"/>
+                            <field name="code_system"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Medication Requests" name="medication_requests" invisible="not medication_request_ids">
+                            <field name="medication_request_ids" readonly="1">
+                                <list>
+                                    <field name="authored_on"/>
+                                    <field name="medication_display"/>
+                                    <field name="status"/>
+                                    <field name="category" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ehealth_condition_view_search" model="ir.ui.view">
+        <field name="name">ehealth.condition.search</field>
+        <field name="model">ehealth.condition</field>
+        <field name="arch" type="xml">
+            <search string="Conditions">
+                <field name="patient_id"/>
+                <field name="code_display" filter_domain="['|', ('code_display', 'ilike', self), ('code', '=', self)]"/>
+                <field name="encounter_id"/>
+                <field name="fhir_id"/>
+                <filter string="Active (at export)" name="clinical_active" domain="[('clinical_status', '=', 'active')]"/>
+                <filter string="Resolved (at export)" name="clinical_resolved" domain="[('clinical_status', '=', 'resolved')]"/>
+                <separator/>
+                <filter string="SNOMED CT" name="system_snomed" domain="[('code_system', '=', 'http://snomed.info/sct')]"/>
+                <filter string="ICD-10" name="system_icd10" domain="[('code_system', '=', 'http://hl7.org/fhir/sid/icd-10')]"/>
+                <separator/>
+                <filter name="filter_onset_datetime" date="onset_datetime"/>
+                <group>
+                    <filter string="Patient" name="group_patient" context="{'group_by': 'patient_id'}"/>
+                    <filter string="Condition" name="group_code" context="{'group_by': 'code_display'}"/>
+                    <filter string="Clinical Status" name="group_clinical_status" context="{'group_by': 'clinical_status'}"/>
+                    <filter string="Onset Month" name="group_onset_datetime" context="{'group_by': 'onset_datetime:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ehealth_condition_action" model="ir.actions.act_window">
+        <field name="name">Conditions</field>
+        <field name="res_model">ehealth.condition</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="ehealth_condition_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No conditions yet</p>
+            <p>Conditions (diagnoses and findings) are imported from FHIR R4 Condition resources.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,21 @@
+measure,unit,count,denominator,percent
+Living target achieved,patients,5000,5739,87.12319219
+Deceased exported,patients,739,5739,12.87680781
+All exported,patients,5739,5739,100.0
+With acute episode,patients,3347,5739,58.32026485
+With eligible index,patients,3333,3347,99.58171497
+Inpatient class,encounters,13504,13504,100.0
+Skilled nursing removed,encounters,3145,13504,23.28939573
+Acute before merging,encounters,10359,13504,76.71060427
+Additional components merged,encounters,585,10359,5.64726325
+Initial acute episodes,episodes,9774,9774,100.0
+Death by discharge,episodes,37,9774,0.37855535
+Inadequate follow-up,episodes,27,9774,0.27624309
+Eligible index episodes,episodes,9710,9774,99.34520156
+Initial unplanned positives,episodes,82,9710,0.84449022
+Initial negatives,episodes,9628,9710,99.15550978
+With initial positive,patients,73,3333,2.19021902
+All-cause positives,episodes,657,9710,6.76622039
+All-cause negatives,episodes,9053,9710,93.23377961
+With all-cause positive,patients,123,3333,3.69036904
+Death within 30 days after discharge,episodes,97,9710,0.99897013

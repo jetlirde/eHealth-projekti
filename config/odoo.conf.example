@@ -1,0 +1,28 @@
+[options]
+; eHealth thesis - Odoo 19 Community configuration TEMPLATE (versioned).
+; Copy to config/odoo.conf (git-ignored) and adapt paths and credentials.
+; Never commit a real password: leave db_password empty here.
+
+; Addons: framework addons, standard Community addons, eHealth custom addons.
+; <ODOO_ROOT>   = external Odoo 19 CE checkout
+; <EHEALTH_ROOT> = this repository
+addons_path = <ODOO_ROOT>\odoo\addons,<ODOO_ROOT>\addons,<EHEALTH_ROOT>\odoo\custom_addons
+
+; Database: dedicated role and database only (never a company/work database).
+; If db_password is empty, libpq falls back to PGPASSWORD or %APPDATA%\postgresql\pgpass.conf.
+db_host = localhost
+db_port = 5432
+db_user = ehealth
+db_password =
+db_name = eh_phase2_unit_0000000000
+dbfilter = ^eh_phase2_unit_0000000000$
+list_db = False
+
+; HTTP: local development only.
+http_interface = 127.0.0.1
+http_port = 8069
+
+; No demo data in the thesis database.
+with_demo = False
+
+log_level = info
