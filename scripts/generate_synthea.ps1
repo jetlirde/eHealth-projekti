@@ -1,36 +1,22 @@
-# Generates a reproducible Synthea FHIR R4 dataset into <OutputRoot>\<RunName>\.
-# Synthea and its Java runtime live OUTSIDE this repository (default: ..\synthea):
-#   ..\synthea\synthea-4.0.0\synthea-with-dependencies.jar
-#   ..\synthea\jre\<temurin-jre>\bin\java.exe
-# Raw runs are immutable: an existing run folder is never overwritten.
-#
-# Raw output location (large: ~3-10 MB per patient), first match wins:
-#   1. -OutputRoot <dir>
-#   2. environment variable EHEALTH_SYNTHEA_RAW_DIR
-#   3. data\synthea\raw\ inside this repository
-#
-# Usage:
-#   .\scripts\generate_synthea.ps1                       # 100 patients, seed 42 (development run)
-#   .\scripts\generate_synthea.ps1 -Population 1000 -YearsOfHistory 0 `
-#       -ExcludedResources Claim,ExplanationOfBenefit -OutputRoot ..\data\synthea_raw
+# Generate a new Synthea FHIR R4 run without overwriting earlier runs.
+# Output precedence is -OutputRoot, EHEALTH_SYNTHEA_RAW_DIR, then data\synthea\raw.
+# See README.md section 6.2 for the external JAR, Java runtime and reproduction commands.
 
 param(
     [int]$Population = 100,
     [int]$Seed = 42,
-    # Synthea has two dates (YYYYMMDD). -r is the reference date that population ages refer to;
-    # -e is the end of the simulation. Without -e, Synthea ends at the wall-clock time of the run,
-    # which makes the output depend on the day it is generated.
+    # Use YYYYMMDD for both dates. -r anchors ages and -e fixes the simulation
+    # end, which otherwise depends on the run date.
     [string]$ReferenceDate = '20261122',
-    [string]$EndDate = '',                 # default: same as -ReferenceDate (fixed, reproducible)
-    [int]$YearsOfHistory = 10,             # Synthea default; 0 exports the full lifetime
-    # FHIR resource types left out of the export (Patient and Encounter are always exported).
-    # Export-only filter: the simulation itself is unchanged.
+    [string]$EndDate = '',                 # defaults to the reference date
+    [int]$YearsOfHistory = 10,             # 0 exports the full lifetime
+    # Filter exports without changing the simulation.
     [string[]]$ExcludedResources = @(),
     [string]$OutputRoot = '',
     [string]$RunName = '',
     [string]$SyntheaHome = '',
-    [int]$Threads = -1,                    # generate.thread_pool_size; -1 = one per CPU (Synthea default)
-    [string]$JavaMaxHeap = ''              # e.g. '3g' -> -Xmx3g; empty = JVM default (1/4 of RAM)
+    [int]$Threads = -1,                    # -1 uses the Synthea default thread count
+    [string]$JavaMaxHeap = ''              # empty uses the JVM default heap limit
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,7 +26,7 @@ if (-not $SyntheaHome) { $SyntheaHome = Join-Path (Split-Path -Parent $ProjectRo
 if (-not $EndDate) { $EndDate = $ReferenceDate }
 if (-not $OutputRoot) { $OutputRoot = $env:EHEALTH_SYNTHEA_RAW_DIR }
 if (-not $OutputRoot) { $OutputRoot = Join-Path $ProjectRoot 'data\synthea\raw' }
-# Accept both -ExcludedResources A,B (array) and "A,B" (single string, e.g. via powershell -File).
+# Accept arrays and comma-separated strings passed via powershell -File.
 $Excluded = @($ExcludedResources | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 $Jar = Join-Path $SyntheaHome 'synthea-4.0.0\synthea-with-dependencies.jar'
@@ -88,12 +74,11 @@ Write-Host "Synthea: $Jar"
 Write-Host "Output : $OutDir"
 Write-Host "Command: java $($SyntheaArgs -join ' ')"
 
-# Run from the Synthea folder so Synthea never writes stray files into the repository.
+# Keep Synthea working files outside the repository.
 $Started = Get-Date
 Push-Location $SyntheaHome
 try {
-    # Judge Java by its exit code only: when this script's output is redirected (e.g. *> run.log),
-    # PowerShell 5.1 turns Java's stderr lines (SLF4J warnings) into errors that 'Stop' would abort on.
+    # Use the exit code because PowerShell 5.1 can treat redirected Java warnings as errors.
     $ErrorActionPreference = 'Continue'
     & $Java @SyntheaArgs
     if ($LASTEXITCODE -ne 0) { throw "Synthea exited with code $LASTEXITCODE" }
@@ -102,7 +87,7 @@ try {
     Pop-Location
 }
 
-# Synthea's own metadata/*.json does not record export filters or JVM settings: keep them with the run.
+# Record export filters and JVM settings missing from Synthea metadata.
 [ordered]@{
     run_name           = $RunName
     population         = $Population

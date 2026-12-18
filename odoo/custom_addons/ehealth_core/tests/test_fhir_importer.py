@@ -75,7 +75,6 @@ class TestFhirImporter(EhealthImportCase):
             'duration_hours': 24.0,
         }])
         self.assertEqual(self._encounter(PATIENT_A_EMER).reason_code, '307426000')
-        # Until Observation was supported this entry was counted as skipped.
         observation = self.env['ehealth.observation'].search([('fhir_id', '=', PATIENT_A_OBSERVATION)])
         self.assertEqual((observation.patient_id, observation.encounter_id),
                          (self._patient(PATIENT_A), self._encounter(PATIENT_A_EMER)))

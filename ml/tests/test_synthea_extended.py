@@ -1,9 +1,7 @@
-"""Tests of the extended Synthea evaluation (ml/src/synthea_extended.py; needs .venv-ml).
+"""Test the Synthea protocol described in docs/thesis_phase4_synthea_validation.md.
 
-Only the logic that decides reported numbers is tested: the sample-size formula (against the values
-published in docs/synthea_pilot_1000.md), the mechanism and index-group rules, the in-fold lookup baseline,
-the patient-grouped folds, and the record truncation used by the empirical leakage test (on the hand-built
-patient of test_readmission_features.py).
+Check sample size, event mechanisms, grouped folds, training-only lookup rates
+and feature stability after truncation at discharge.
 """
 import importlib.util
 import sys
@@ -26,7 +24,7 @@ if AVAILABLE:
 class TestStatistics(unittest.TestCase):
 
     def test_riley_reproduces_the_pilot_document(self):
-        # synthea_pilot_1000.md section 7: 8,600 rows / 51 events for 10 parameters, 17,200 / 101 for 20
+        # The seed-42 pilot had 11 events in 1,881 eligible episodes.
         prevalence = 11 / 1881
         self.assertEqual((se.riley_minimum(prevalence, 10)['rows'], se.riley_minimum(prevalence, 10)['events']), (8611, 51))
         self.assertEqual((se.riley_minimum(prevalence, 20)['rows'], se.riley_minimum(prevalence, 20)['events']), (17221, 101))
@@ -50,7 +48,7 @@ class TestRules(unittest.TestCase):
         self.assertEqual(se.mechanism('Hospital admission (procedure)',
                                       'Abnormal findings diagnostic imaging heart+coronary circulat (finding)'),
                          'staged_cabg_workup')
-        # A CABG-history reason on another encounter type is not the post-CABG ward readmission
+        # A CABG history alone cannot identify the post-CABG ward pathway.
         self.assertEqual(se.mechanism('Patient transfer to intensive care unit (procedure)', se.CABG_HISTORY), 'unclassified')
         self.assertEqual(se.mechanism('Hospital admission (procedure)', 'Sepsis (disorder)'), 'unclassified')
         self.assertEqual({m['class'] for m in se.MECHANISMS.values()} & set(se.FIXED_CLASSES),
@@ -82,7 +80,7 @@ class TestFoldsAndLookup(unittest.TestCase):
             inside = set(self.df.loc[folds == fold, 'split_group'])
             self.assertFalse(inside & set(self.df.loc[folds != fold, 'split_group']))
             self.assertGreater(self.df.loc[folds == fold, se.TARGET].sum(), 0)
-        self.assertTrue((se.cv_folds(self.df, 42) == folds).all())          # deterministic
+        self.assertTrue((se.cv_folds(self.df, 42) == folds).all())
 
     def test_lookup_uses_training_labels_only(self):
         train, test = self.df.iloc[:600].copy(), self.df.iloc[600:].copy()

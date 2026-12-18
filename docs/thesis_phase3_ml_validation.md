@@ -232,13 +232,13 @@ The generator compares file inventories and SHA-256 digests for the frozen model
 
 ## Evidence and remaining gaps
 
-All references are local and use project-relative paths. Line ranges identify the evidence used in this evaluation.
+Paths are project-relative. For source line ranges before the documentation cleanup, see revision `2868042`.
 
 | Evidence | Files and relevant locations |
 |---|---|
 | Prior findings and limits | `docs/feature_mapping_source.md` lines 75–107 and 225–281. `docs/thesis_phase2_odoo_validation.md` lines 3–14 and 204–206. |
 | Source and fixed cohort | `data/uci_diabetes/raw/diabetic_data.csv` and `data/uci_diabetes/raw/MANIFEST.json`. Under `data/processed/ml/uci_diabetes/primary_all_encounters/`, see `uci_readmission.csv` and `cohort_report.json` lines 3–59 and 149–194. |
-| Target, split and drugs | `ml/src/uci_preprocessing.py` lines 27–49, 79–91, 179–195, 238–274 and 363–378. `ml/src/uci_readmission_data.py` lines 45–49 and 109–194. `docs/uci_readmission_dataset.md` lines 154–155. |
+| Target, split and drugs | `ml/src/uci_preprocessing.py` lines 27–49, 79–91, 179–195, 238–274 and 363–378. `ml/src/uci_readmission_data.py` lines 45–49 and 109–194. The historical `uci_readmission_dataset` notes (lines 154–155) are unavailable. See the [medication selection audit](#medication-selection-and-sensitivity-analysis). |
 | Model comparison | `ml/src/uci_models.py` lines 54–76, 84–193 and 253–317. `ml/results/uci_model_comparison/results.json` lines 2–77, 248–287, 608–647, 970–1009, 1256–1350 and 1426–1451. |
 | Frozen pipelines | `ml/models/uci_readmission_v1/` contains `full.joblib`, `platform.joblib` and `metadata.json` (lines 4–226 and 236–248). |
 | Calibration and thresholds | `ml/src/uci_validation.py` lines 40–44, 52–100, 105–120 and 182–235. `ml/results/final_validation/model_validation.json` lines 2–69, 116–445, 446–774, 776–862 and 863–910. |

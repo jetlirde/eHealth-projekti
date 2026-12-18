@@ -1,28 +1,14 @@
 """Read-only exploratory analysis of Synthea FHIR R4 bundles for 30-day readmission labelling.
 
-Reads the per-patient transaction bundles written by Synthea, profiles encounters and data
-quality, groups acute inpatient encounters into hospital episodes and derives two *potential*
-labels for every eligible index admission: readmitted_30d_all_cause and readmitted_30d_unplanned.
-The FHIR input is never modified; the only files written are the inspection CSV and a copy of the
-printed report next to it. No feature engineering or ML happens here.
+Group acute IMP encounters into episodes, excluding skilled nursing stays
+and merging overlaps or gaps up to --transfer-hours. Index stays require
+complete admission history, survival to discharge and full follow-up.
 
-Usage (from the repository root):
-    .venv\\Scripts\\python.exe scripts\\analyze_synthea_fhir.py                      # latest run
-    .venv\\Scripts\\python.exe scripts\\analyze_synthea_fhir.py --fhir-dir <raw>\\<run>\\fhir
+For each index discharge, check the next acute episode and the next unplanned
+episode separately within --window-days. See docs/thesis_phase4_synthea_validation.md
+for the planned categories, cohort and label limitations.
 
-Raw runs are looked up in --raw-dir, else in the folder named by the environment variable
-EHEALTH_SYNTHEA_RAW_DIR, else in data/synthea/raw/. Output defaults to
-data/processed/<run>/readmission_analysis.csv (+ readmission_analysis.report.txt).
-
-Label definition (see docs/synthea_fhir_analysis.md for the rationale):
-  * qualifying hospitalization = Encounter.class IMP that is not a skilled-nursing-facility stay;
-  * acute encounters that overlap or start within --transfer-hours of the previous discharge are
-    one episode (intra-hospital transfers such as ward -> ICU -> ward, not readmissions);
-  * index admission = an episode admitted inside Synthea's complete history window, with the
-    patient alive at discharge and a full follow-up window before the end of the data;
-  * readmitted_30d_all_cause = 1 if the next episode starts within --window-days of the index
-    discharge; readmitted_30d_unplanned = 1 if the next episode that is not a planned category
-    (chemotherapy cycle, transplant, rehabilitation) starts within that window.
+Write the inspection CSV and report under data/processed/<run>/ by default.
 """
 import argparse
 import contextlib
@@ -45,12 +31,11 @@ OUTPUT_NAME = 'readmission_analysis.csv'
 SNOMED = 'http://snomed.info/sct'
 INPATIENT_CLASS = 'IMP'
 EMERGENCY_CLASS = 'EMER'
-# Synthea exports skilled-nursing-facility stays with class IMP (EncounterType.SNF -> "IMP").
-# Its SNF submodule always sets this reason, the only marker that separates them from acute stays.
+# Synthea uses IMP for both acute and skilled nursing stays. Only the reason distinguishes them.
 SNF_REASON = '25675004'            # Patient transfer to skilled nursing facility (procedure)
 DEATH_CERTIFICATION = '308646001'  # post-mortem administrative encounter
-# CMS "always planned" categories (transplant, maintenance chemotherapy, rehabilitation) mapped
-# to the inpatient encounters that Synthea 4.0.0 modules define for them.
+# Map CMS "always planned" transplant, maintenance chemotherapy and rehabilitation
+# categories to Synthea inpatient encounters.
 PLANNED_TYPES = {
     '305432006': 'transplant',      # Admission to surgical transplant department
     '308251003': 'transplant',      # Admission to clinical oncology department (bone marrow transplant)
@@ -139,10 +124,8 @@ class Dataset:
             self.issue_examples[kind].append(example)
 
 
-# --------------------------------------------------------------------------- parsing helpers
-
 def parse_instant(value):
-    """Return (UTC datetime, None) or (None, problem) for a FHIR dateTime that needs time + zone."""
+    """Parse a zoned FHIR dateTime as (UTC datetime, None) or return (None, problem)."""
     if not value:
         return None, 'missing'
     if 'T' not in value:
@@ -172,8 +155,6 @@ def resolve(index, reference, expected_type):
         return target[1]
     return None
 
-
-# --------------------------------------------------------------------------- loading
 
 def load_fhir_dir(fhir_dir):
     data = Dataset()
@@ -307,12 +288,8 @@ def read_generation_manifest(fhir_dir):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
-# --------------------------------------------------------------------------- analysis
-
 def analysis_window(meta, data_end=None, history_years=None, encounters=()):
-    """(data_end, history_years, history_cutoff) of a run: the end of the simulated data and the start
-    of its complete history. Explicit values win, then the run metadata. Also used by the ML feature
-    pipeline (ml/src/readmission_features.py), so both apply the same cohort window."""
+    """Resolve the shared label and feature window, preferring explicit settings to run metadata."""
     if data_end:
         data_end = datetime.fromisoformat(data_end).replace(tzinfo=timezone.utc)
     elif meta.get('endTime'):
@@ -322,7 +299,7 @@ def analysis_window(meta, data_end=None, history_years=None, encounters=()):
         print('WARNING: no run metadata, using the latest encounter end as end of data.')
     if history_years is None:
         history_years = int(meta.get('exporter.years_of_history', 10))
-    # Synthea computes the cutoff as endTime - (long) 365.25 * years days, i.e. 365 days per year.
+    # Match Synthea's integer cast of 365.25 before multiplying by years.
     history_cutoff = data_end - timedelta(days=365 * history_years) if history_years else datetime.min.replace(tzinfo=timezone.utc)
     return data_end, history_years, history_cutoff
 
@@ -345,7 +322,7 @@ def label_episodes(patient_id, episodes, death, history_cutoff, data_end, window
         later = episodes[i + 1:]
         nxt = later[0] if later else None
         gap = nxt.start - ep.end if nxt else None
-        # Episodes are sorted, so the first unplanned one decides the unplanned label.
+        # Skip intervening planned episodes when finding the first unplanned return.
         nxt_unpl = next((e for e in later if e.first.planned_category is None), None)
         gap_unpl = nxt_unpl.start - ep.end if nxt_unpl else None
 
@@ -454,7 +431,7 @@ def main():
     args = parser.parse_args()
 
     fhir_dir = (args.fhir_dir or default_fhir_dir(args.raw_dir)).resolve()
-    # One output folder per run, so analysing a new run never overwrites an earlier result.
+    # Keep outputs for different runs separate.
     output = (args.output or DEFAULT_PROCESSED_DIR / fhir_dir.parent.name / OUTPUT_NAME).resolve()
     if fhir_dir.parent in output.parents or fhir_dir.parent == output.parent:
         sys.exit('Refusing to write inside the raw Synthea run folder (input is read-only).')
@@ -466,7 +443,6 @@ def main():
     data = load_fhir_dir(fhir_dir)
     data_end, history_years, history_cutoff = analysis_window(meta, args.data_end, args.history_years, data.encounters)
 
-    # ---- data-quality checks that need the patient table / end of data
     for enc in data.encounters:
         patient = data.patients.get(enc.patient_id)
         if enc.end and enc.end > data_end:
@@ -482,7 +458,6 @@ def main():
     for enc in valid:
         by_patient[enc.patient_id].append(enc)
 
-    # ---- episodes and labels
     rows = []
     merges = 0
     for patient_id in sorted(by_patient):
@@ -504,8 +479,6 @@ def main():
                history_years, window, transfer_gap)
         print(f'Report copied to {report_path}')
 
-
-# --------------------------------------------------------------------------- report
 
 def report(data, meta, manifest, fhir_dir, output, rows, by_patient, merges, data_end, history_cutoff,
            history_years, window, transfer_gap):
@@ -610,7 +583,7 @@ def report(data, meta, manifest, fhir_dir, output, rows, by_patient, merges, dat
 
 
 def label_summary(label, index):
-    """Class balance of one label plus how concentrated its positives are on single patients."""
+    """Summarize class balance and clustering of positives by patient."""
     n = len(index)
     pos = [r for r in index if r[label] == 1]
     line = f'{label:26s}: positive={len(pos)} ({pct(len(pos), n)}), negative={n - len(pos)} ({pct(n - len(pos), n)})'
@@ -627,7 +600,7 @@ def top(counter, k=10):
 
 
 def unplanned_report(index):
-    """What produces the unplanned positives: patients, clinical reasons, timing, cohort variants."""
+    """Describe unplanned events by patient, reason, timing and cohort variant."""
     pos = [r for r in index if r['readmitted_30d_unplanned'] == 1]
     print('\n-- Unplanned readmissions (potential ML target: readmitted_30d_unplanned)')
     if not pos:

@@ -192,8 +192,7 @@ def cases():
             rows[key]['issued'] = issued
         yield case('nano_' + name, rows, {} if eligible else NO_LABS, eligible)
 
-    # Keep valid results in the baseline. A second, higher result must not replace
-    # them before it is released. Both times fall within the same ORM second.
+    # Both results fall in one ORM second. The later release must not replace the baseline.
     for name, release in [('absent', None), ('late', HALF), ('timely', OFFSET)]:
         rows = normal()
         if release:

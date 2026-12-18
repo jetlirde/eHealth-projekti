@@ -1,13 +1,7 @@
-"""Create or update eHealth records from FHIR R4 JSON.
+"""Import FHIR R4 resources idempotently by resource type and FHIR ID.
 
-Parsing is delegated to fhir_mapping; this module only resolves references against the database
-and writes records. Imports are idempotent: a resource is matched to its record by FHIR resource
-id, so importing it again updates that record (or leaves it untouched) instead of creating a
-duplicate. The importer runs with the caller's access rights, and it does not commit: a failing
-resource raises and leaves the transaction to the caller.
-
-This is not a FHIR server. Bundles are read for the entries of SUPPORTED_TYPES, and for the
-Medication entries that their MedicationRequests reference. All other entries are counted as skipped.
+fhir_mapping parses the resources. The importer resolves references and writes
+with the caller's permissions, leaving commit and rollback to the caller.
 """
 from collections import Counter
 
@@ -26,11 +20,8 @@ from .fhir_mapping import (
     source_timing,
 )
 
-# Also the bundle import order: each type only references types listed before it.
-#   Encounter.subject                          -> Patient
-#   Condition, Observation .subject/.encounter -> Patient, Encounter
-#   MedicationRequest .reasonReference         -> Condition (plus .subject, .encounter)
-#   MedicationRequest .medicationReference     -> Medication, read from the same bundle
+# Import patients before encounters and conditions before orders that reference them.
+# Referenced Medication resources come directly from the same bundle.
 SUPPORTED_TYPES = ('Patient', 'Encounter', 'Condition', 'Observation', 'MedicationRequest')
 
 MODELS = {
@@ -48,15 +39,13 @@ class FhirImporter:
         self.env = env
 
     def import_patient(self, resource):
-        """Create or update the ehealth.patient of a FHIR Patient. Return (record, outcome)."""
+        """Create or update a patient and return (record, outcome)."""
         return self._upsert('ehealth.patient', parse_patient(resource), resource)
 
     def import_encounter(self, resource, index=None):
-        """Create or update the ehealth.encounter of a FHIR Encounter. Return (record, outcome).
+        """Link the encounter to an imported patient and return (record, outcome).
 
-        Encounter.subject must point to a Patient that is already imported. index is the reference
-        index of the enclosing bundle (fhir_mapping.bundle_resources), needed for urn:uuid
-        references.
+        Use the bundle index to resolve urn:uuid references.
         """
         values = parse_encounter(resource)
         source = ('Encounter', values['fhir_id'])
@@ -64,30 +53,22 @@ class FhirImporter:
         return self._upsert('ehealth.encounter', values, resource)
 
     def import_condition(self, resource, index=None):
-        """Create or update the ehealth.condition of a FHIR Condition. Return (record, outcome).
-
-        Its subject (and encounter, if given) must already be imported; see import_encounter for index.
-        """
+        """Link the condition to existing records and return (record, outcome)."""
         values = parse_condition(resource)
         self._link_subject_and_encounter('Condition', values, index)
         return self._upsert('ehealth.condition', values, resource)
 
     def import_observation(self, resource, index=None):
-        """Create or update the ehealth.observation of a FHIR Observation, with its components.
-
-        Return (record, outcome). Its subject (and encounter, if given) must already be imported.
-        """
+        """Import the observation and its components and return (record, outcome)."""
         values = parse_observation(resource)
         self._link_subject_and_encounter('Observation', values, index)
         return self._upsert('ehealth.observation', values, resource)
 
     def import_medication_request(self, resource, index=None, medications=None):
-        """Create or update the ehealth.medication.request of a FHIR MedicationRequest.
+        """Import a medication order and return (record, outcome).
 
-        Return (record, outcome). Its subject, encounter and reasonReference Condition must already be
-        imported. medications maps ids to the Medication resources of the enclosing bundle: a
-        medicationReference is resolved against it, so such a request can only be imported with its
-        bundle.
+        Resolve the patient, encounter and reason condition against imported records.
+        Resolve medicationReference only within the enclosing bundle.
         """
         values = parse_medication_request(resource)
         source = ('MedicationRequest', values['fhir_id'])
@@ -112,11 +93,10 @@ class FhirImporter:
         return self._upsert('ehealth.medication.request', values, resource, medication)
 
     def import_bundle(self, bundle):
-        """Import the supported entries of a bundle in the order of SUPPORTED_TYPES, whatever their order in the bundle.
+        """Import supported resources in dependency order and count outcomes by type.
 
-        Return a Counter of outcomes, e.g. {'Patient created': 1, 'Observation unchanged': 12,
-        'Medication resolved': 1, 'MedicationAdministration skipped': 1}. A Medication is "resolved"
-        when its code was stored on the MedicationRequest that references it.
+        Count a Medication as resolved when a request stores its code.
+        Count remaining unsupported entries as skipped.
         """
         resources, index = bundle_resources(bundle)
         medications = {r.get('id'): r for r in resources if r['resourceType'] == 'Medication'}
@@ -144,7 +124,7 @@ class FhirImporter:
         return stats
 
     def _link_subject_and_encounter(self, resource_type, values, index):
-        """Replace the subject and encounter references in values by record ids. Return the patient."""
+        """Replace clinical references with record IDs and return the patient."""
         source = (resource_type, values['fhir_id'])
         patient = self._find(source, 'subject', values.pop('patient_reference'), 'Patient', index)
         values['patient_id'] = patient.id
@@ -153,10 +133,7 @@ class FhirImporter:
         return patient
 
     def _find(self, source, element, reference, target_type, index, patient=None):
-        """The imported record that reference, in element of the resource source = (type, id), points to.
-
-        With patient given, the record must also belong to that patient.
-        """
+        """Resolve a reference and verify patient ownership when a patient is supplied."""
         try:
             target_id = resolve_reference(reference, target_type, index)
         except FhirMappingError as exc:
@@ -169,10 +146,9 @@ class FhirImporter:
         return record
 
     def _upsert(self, model_name, values, resource, medication=None):
-        """Create the record of values['fhir_id'], or write the fields that differ from it.
+        """Create the resource or update changed fields by FHIR ID.
 
-        One2many values are lists of line values. Lines have no FHIR id of their own, so if any line
-        differs, all lines are replaced.
+        Replace changed one2many lines as a set because they lack independent FHIR IDs.
         """
         model = self.env[model_name]
         values.update(source_timing(resource, medication))
@@ -188,7 +164,7 @@ class FhirImporter:
 
 
 def _field_value(value):
-    """Mapper value -> ORM value: None becomes False, also inside one2many line values."""
+    """Convert None to False for the ORM, including nested one2many values."""
     if isinstance(value, list):
         return [{name: _field_value(v) for name, v in line.items()} for line in value]
     return False if value is None else value
@@ -206,7 +182,7 @@ def _differs(record, name, value):
 
 
 def _commands(model, values):
-    """values, with each one2many list turned into commands that replace the current lines."""
+    """Convert one2many lists to ORM commands that replace existing lines."""
     return {
         name: [Command.clear(), *map(Command.create, value)] if model._fields[name].type == 'one2many' else value
         for name, value in values.items()

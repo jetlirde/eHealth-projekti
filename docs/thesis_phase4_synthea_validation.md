@@ -31,7 +31,7 @@ Every manifest specifies reference and end date **2026-11-22**, full lifetime ex
 | 45 | 2026-12-03 21:06:47 | 423 s | 1 | 1200m | SerialGC in log |
 | 46 | 2026-12-03 21:20:57 | 521 s | 1 | 1200m | SerialGC in log |
 
-**Execution limits.** The pilot predates the extension and its manifest points to earlier locations. The historical evaluation describes a separate failed single 5,000-patient attempt due to a JVM memory commit limit. That partial attempt contributes no data. It attributes the longer seed-43 run to paging. The extension used lower resource limits. An earlier pilot settings comparison is indirect evidence only. The planned matching settings check was never run. Neither configuration equivalence nor interchangeability with a single run is established. The narrative range 1,141–1,164 exported in `docs/synthea_ml_extended_evaluation.md` line 94 describes only the four extension seeds. Including the pilot gives **1,131–1,164**.
+**Execution limits.** The pilot predates the extension and its manifest points to earlier locations. The historical evaluation describes a separate failed single 5,000-patient attempt due to a JVM memory commit limit. That partial attempt contributes no data. It attributes the longer seed-43 run to paging. The extension used lower resource limits. An earlier pilot settings comparison is indirect evidence only. The planned matching settings check was never run. Neither configuration equivalence nor interchangeability with a single run is established. The historical evaluation (line 94) reports 1,141–1,164 exported patients for the four extension seeds alone. Including the pilot gives **1,131–1,164**.
 
 ## Cohort and label definitions
 
@@ -222,11 +222,11 @@ Use the existing `.venv-ml` at the project root, including Python 3.12.2, pandas
 
 **Checks completed.** Five batches and all original label pairs matched, all 82 raw returns and 24 residual traces reconciled, 25 grouped folds and five pooled areas matched, and all seven gate decisions agreed. Six CSV files passed round-trip checks, with 5, 20, 25, 11, 7 and 30 rows respectively. The mapping matched both feature schemas. All 77 tracked historical files retained identical SHA-256 digests before and after table export. The raw bundle directory was read only. No case-level file belongs to the package.
 
-| Evidence | Local source |
+| Evidence | Local source (code line numbers before cleanup, revision `2868042`) |
 |---|---|
 | Earlier findings | [Phase 1](feature_mapping_source.md) lines 41–59, 109–164, 307–400. [Phase 2](thesis_phase2_odoo_validation.md) lines 15–63, 65–170. [Phase 3](thesis_phase3_ml_validation.md) population, inference and calibration sections. |
 | Runs | RUN denotes `synthea-4.0.0_p1000_seed{n}_ref20261122_hist0_excl-Claim-ExplanationOfBenefit` for n = 42 through 46. Under `../data/synthea_raw/RUN/` use `generation.json`, the single `metadata/` JSON and the relevant `fhir/` bundles. See `../data/synthea_logs/RUN.log` totals at lines 1775, 1834, 1818, 1794 and 1801 respectively. |
-| Configuration and execution | `scripts/generate_synthea.ps1` lines 63–84, 106–121. `scripts/run_synthea_batches.ps1` lines 7–24, 43–72. `docs/synthea_fhir_analysis.md` lines 58–60. `docs/synthea_ml_extended_evaluation.md` lines 75–105, 133–144, 198–248 and 327–345. |
+| Configuration and execution | `scripts/generate_synthea.ps1` lines 63–84, 106–121. `scripts/run_synthea_batches.ps1` lines 7–24, 43–72. See the [batch records](../ml/results/thesis_phase4/synthea_batches.csv). Historical notes unavailable here include `synthea_fhir_analysis` (lines 58–60) and `synthea_ml_extended_evaluation` (lines 75–105, 133–144, 198–248 and 327–345). |
 | Cohort | `scripts/analyze_synthea_fhir.py` lines 46–66, 95–109, 237–276, 312–391 and 480–493. `data/processed/RUN/readmission_analysis.csv` and `readmission_analysis.report.txt` in the same folder. Under `data/processed/ml/RUN/` use `readmission_features.csv`, its column definitions and report. |
 | Historical experiment | `ml/results/synthea_extended/protocol.json` and `stage1_5000/` there, including `dataset.json` lines 11–229, 305–400, 929–1186, `unclassified_trace.json` and `post_hoc_supplement.json`. The raw traces remain outside the package. |
 | Analysis | `ml/src/synthea_extended.py` lines 90–136, 166–268, 281–313, 326–353, 485–519, 523–659, 1075–1112 and 1153–1166. `ml/src/readmission_features.py` lines 115–130 and 176–178. [Phase 4 verification script](../ml/src/thesis_phase4.py) in the local workspace only. |

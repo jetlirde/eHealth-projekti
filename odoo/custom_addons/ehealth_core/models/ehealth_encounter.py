@@ -4,12 +4,10 @@ from ..services.fhir_mapping import ENCOUNTER_CLASS, ENCOUNTER_STATUS
 
 
 class EhealthEncounter(models.Model):
-    """One FHIR R4 Encounter resource, stored as exported.
+    """Store individual FHIR R4 encounters with their original class, type, reason and period.
 
-    A real hospital stay can span several Encounters (e.g. ward -> ICU -> ward transfers). Merging
-    them into episodes, separating SNF stays (reason 25675004) and the 30-day readmission rules are
-    dataset-level logic that stays in scripts/analyze_synthea_fhir.py for now; this model keeps the
-    raw facts those rules need: class, type, reason and period.
+    scripts/analyze_synthea_fhir.py excludes skilled nursing stays (reason 25675004)
+    and merges acute stays for labelling (docs/thesis_phase4_synthea_validation.md).
     """
     _name = 'ehealth.encounter'
     _description = 'Encounter'

@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!--
-        Thesis prototype access model (ir.model.access.csv):
-          * every internal user (base.group_user) may READ patients, encounters, conditions,
-            observations (with their components) and medication requests;
-          * only eHealth Managers may create, write, delete and therefore import FHIR data;
-          * portal and public users get no access at all.
-        Clinical authorization (care teams, consent, record rules) is out of scope for now.
+        ir.model.access.csv grants internal users read access to clinical records.
+        Only eHealth Managers may create, edit, delete or import them. Portal and
+        public users have no access. The prototype has no care-team or consent rules.
     -->
     <record id="res_groups_privilege_ehealth" model="res.groups.privilege">
         <field name="name">eHealth</field>

@@ -24,7 +24,7 @@ def encoded(bundle):
 
 
 class TestFhirImportWorkflow(EhealthImportCase):
-    """The controlled import workflow: wizard eHealth → Import FHIR and the FhirBatchImport service."""
+    """Test the import wizard and its FhirBatchImport service."""
 
     @classmethod
     def setUpClass(cls):
@@ -131,7 +131,7 @@ class TestFhirImportWorkflow(EhealthImportCase):
         self.assertFalse(failed.patient, 'a failed bundle reports no outcomes')
         self.assertEqual(wizard.failed_count, 1)
         self.assertTrue(wizard.summary.startswith('Bundles: 3 (2 imported, 1 failed)'))
-        # Patient C, its encounters and conditions were written before the failing Observation: all rolled back.
+        # The failed observation must roll back earlier writes for patient C.
         self.assertFalse(self._patient(PATIENT_C))
         self.assertEqual(self.env['ehealth.condition'].search_count([]), 0)
         self.assertTrue(self._patient(PATIENT_A) and self._patient(PATIENT_B))
@@ -194,7 +194,7 @@ class TestFhirImportWorkflow(EhealthImportCase):
 
     def test_internal_user_cannot_import(self):
         self._batch().import_files(sorted(self.sample.iterdir()))
-        # A re-import would change nothing (FhirImporter alone would allow it, it only reads): still refused.
+        # Batch imports require manager rights even when no records change.
         with self.assertRaises(AccessError):
             FhirBatchImport(self.env(user=self.internal_user))
         with self.assertRaises(AccessError):

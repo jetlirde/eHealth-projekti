@@ -1,12 +1,7 @@
-"""Test fixtures: three small Synthea FHIR R4 transaction bundles in tests/data/.
+"""Load three reduced FHIR R4 bundles from synthea-4.0.0_p100_seed42_ref20261122.
 
-Every resource in them is copied unchanged from the development run
-synthea-4.0.0_p100_seed42_ref20261122; only the bundles were reduced to the entries below.
-
-synthea_bundle_patient_a.json  Patient A (living) + AMB, IMP, EMER encounters + 1 Observation
-synthea_bundle_patient_b.json  Patient B (deceased 1994) + HH, EMER, AMB (death certification)
-synthea_bundle_patient_c.json  Patient C (living) + 5 AMB encounters with 3 Conditions, 7 Observations,
-                               3 MedicationRequests, 1 Medication and 1 MedicationAdministration
+scripts/restore_test_fixtures.py selects the entries and replaces the official
+names for patients A and B. Patient C supplies the clinical resource cases.
 """
 import json
 from pathlib import Path
@@ -15,7 +10,7 @@ from odoo.tests import TransactionCase
 
 DATA_DIR = Path(__file__).parent / 'data'
 
-# Dependants first: ondelete='restrict' refuses to delete a record that others still reference.
+# Delete dependants first to satisfy ondelete='restrict'.
 EHEALTH_MODELS = ('ehealth.medication.request', 'ehealth.observation', 'ehealth.condition',
                   'ehealth.encounter', 'ehealth.patient')
 
@@ -35,7 +30,7 @@ PATIENT_B_HH = _fixture_id('b', 1)     # hospice, 1990-11-10 -> 1990-11-20
 PATIENT_B_EMER = _fixture_id('b', 2)
 PATIENT_B_DEATH_CERT = _fixture_id('b', 3)
 
-# Patient C: Gamma FamilyC, born 2007-06-17.
+# Patient C was born on 2007-06-17.
 PATIENT_C = _fixture_id('c', 0)
 PATIENT_C_ENC_2009 = _fixture_id('c', 1)       # asthma diagnosed
 PATIENT_C_ENC_MEDROXY = _fixture_id('c', 3)    # 2022-06-11, injection given
@@ -61,12 +56,9 @@ BUNDLES = ('a', 'b', 'c')
 
 
 class EhealthImportCase(TransactionCase):
-    """A TransactionCase that starts without eHealth records.
+    """Start importer tests with empty eHealth tables.
 
-    The database the tests run on (ehealth_thesis) holds committed eHealth data, e.g. the fixture
-    bundles or a controlled Synthea sample. Importer tests expect to create the fixture records and
-    count them, so the class first deletes all eHealth records. The deletion happens inside the test
-    transaction and is rolled back with it: committed data is never changed.
+    Clear records inside the test transaction so rollback restores the original data.
     """
 
     @classmethod
@@ -77,12 +69,12 @@ class EhealthImportCase(TransactionCase):
 
 
 def load_bundle(name):
-    """A fresh copy of a fixture bundle ('a', 'b' or 'c'), safe to modify."""
+    """Load a fresh, editable copy of bundle a, b or c."""
     return json.loads((DATA_DIR / f'synthea_bundle_patient_{name}.json').read_text(encoding='utf-8'))
 
 
 def fixture_resource(resource_id):
-    """A fresh copy of one fixture resource, looked up by id in all bundles."""
+    """Return a fresh copy of the fixture resource with the given ID."""
     for name in BUNDLES:
         for entry in load_bundle(name)['entry']:
             if entry['resource']['id'] == resource_id:

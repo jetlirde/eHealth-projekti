@@ -1,17 +1,8 @@
-"""Readmission model integration: feature contract, cutoff/leakage, eligibility, ML client, storage, rights.
+"""Test discharge scoring, feature cutoffs, storage and permissions with a mocked HTTP client.
 
-The ML service is never contacted: requests.post of the client module is mocked. The timeline of the
-test patient (UTC, index stay 2020-06-01 08:00 -> 2020-06-05 20:00):
-
-  2019-05-01  inpatient stay, more than 365 days before the admission   -> not counted
-  2020-01-10  inpatient stay                                             -> number_inpatient 1
-  2020-02-01, 2020-04-01  ambulatory visits                              -> number_outpatient 2
-  2020-03-01  SNF stay (class IMP, reason 25675004)                       -> not an inpatient visit
-  2020-05-31 22:00-2020-06-01 06:00  emergency visit                      -> number_emergency 1, admitted via ED
-  2020-06-01..05  INDEX: labs (glucose 250/180, HbA1c 7.5 then 8.6, hemoglobin), metformin,
-                  glyburide/metformin, acetaminophen, bronchitis diagnosed
-  after the discharge: glucose 400 (+1 s), HbA1c 6.0, insulin, pneumonia, ambulatory visit,
-                  emergency visit, readmission on 2020-06-20               -> never used
+The index stay runs from 2020-06-01 08:00 to 2020-06-05 20:00 UTC. Prior visits
+exclude the SNF stay and visits outside 365 days. Results after discharge and
+the June 20 readmission must never affect the score.
 """
 from datetime import date, datetime, timedelta
 from unittest.mock import MagicMock, patch

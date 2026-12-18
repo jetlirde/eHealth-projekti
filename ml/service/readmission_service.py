@@ -1,24 +1,11 @@
 """Local inference service for the 30-day readmission model (thesis prototype, not a clinical system).
 
-Loads the platform-compatible pipeline ml/models/uci_readmission_v1/platform.joblib (preprocessing +
-XGBoost, trained on UCI Diabetes 130-US, docs/ml_model_comparison.md) ONCE at startup and serves:
+Load the UCI XGBoost pipeline once and derive the 26-input contract from it.
+GET /health and /schema expose status and inputs. POST /predict returns an
+uncalibrated ranking score (docs/thesis_phase3_ml_validation.md).
 
-    GET  /health    service status, model version, artifact checksum, number of inputs
-    GET  /schema    the input contract: the 26 feature names, types and allowed category values
-    POST /predict   {"features": {<exactly the 26 features>}} -> {"risk_score": ..., "model_version": ...}
-
-The request schema is derived from the loaded artifact itself: exactly the pipeline's input columns,
-numbers (or null, which the pipeline's median imputer fills as in training) for numeric inputs, and
-only the category values seen in training for categorical inputs. Anything else is rejected with 422.
-
-risk_score is the model's output for the positive class. The model was trained with class weighting,
-so it is an uncalibrated score for ranking, NOT a probability of readmission.
-
-Privacy: the service binds to 127.0.0.1 only, receives no identifiers, and never logs feature values.
-
-Usage (ML environment .venv-ml):
-    .venv-ml\\Scripts\\python.exe ml\\service\\readmission_service.py                 # serve on 127.0.0.1:8091
-    .venv-ml\\Scripts\\python.exe ml\\service\\readmission_service.py --write-contract <file.json>
+Bind to loopback, exclude identifiers and keep feature values out of logs.
+See README.md sections 2 and 3 for setup and inference.
 """
 import argparse
 import hashlib
@@ -47,7 +34,7 @@ ARTIFACT = 'platform.joblib'
 HOST = '127.0.0.1'                     # loopback only: never exposed to the network
 DEFAULT_PORT = 8091
 SCORE_TYPE = 'uncalibrated model score for ranking (class-weighted training); not a probability'
-# Missing-value representation of the training data (docs/uci_readmission_dataset.md §8-9).
+# UCI encodes unmeasured labs as a category (ml/src/uci_preprocessing.py).
 MISSING_VALUE = {'not_measured': ('max_glu_serum', 'a1c_result')}
 
 logger = logging.getLogger('ehealth.ml_service')
@@ -66,7 +53,7 @@ class ModelBundle:
 
 
 def load_model(model_dir=DEFAULT_MODEL_DIR):
-    """Load the artifact and its metadata, and check that they describe the same inputs."""
+    """Load the pipeline and verify its input order against metadata.json."""
     model_dir = Path(model_dir)
     path = model_dir / ARTIFACT
     metadata = json.loads((model_dir / 'metadata.json').read_text(encoding='utf-8'))
@@ -86,7 +73,7 @@ def load_model(model_dir=DEFAULT_MODEL_DIR):
 
 
 def contract(bundle):
-    """The input contract of the loaded model, for /schema and for the Odoo feature builder."""
+    """Build the input contract shared by /schema and Odoo."""
     def missing(name):
         if name in bundle.numeric:
             return None                                     # JSON null -> median imputation in the pipeline
@@ -110,7 +97,7 @@ def contract(bundle):
 
 
 def request_model(bundle):
-    """Pydantic model of the /predict body: exactly the model's inputs, strict types, no extras."""
+    """Require exactly the trained features, numeric types and known categories."""
     number = Optional[Union[StrictInt, Annotated[float, Field(strict=True, allow_inf_nan=False)]]]
     fields = {name: (number, ...) if name in bundle.numeric else (Literal[bundle.categories[name]], ...)
               for name in bundle.features}
@@ -119,7 +106,7 @@ def request_model(bundle):
 
 
 def score(bundle, features):
-    """risk_score of one validated feature mapping (direct pipeline call, also used by the tests)."""
+    """Return the positive-class score for one validated feature row."""
     row = {name: [np.nan if features[name] is None and name in bundle.numeric else features[name]]
            for name in bundle.features}
     frame = pd.DataFrame(row, columns=list(bundle.features))
@@ -131,7 +118,7 @@ def score(bundle, features):
 
 
 def create_app(model_dir=DEFAULT_MODEL_DIR):
-    bundle = load_model(model_dir)                         # once per process, not per request
+    bundle = load_model(model_dir)
     Request_ = request_model(bundle)
 
     @asynccontextmanager
@@ -146,8 +133,8 @@ def create_app(model_dir=DEFAULT_MODEL_DIR):
 
     @app.exception_handler(RequestValidationError)
     async def rejected(request: Request, exc: RequestValidationError):
-        # Report which fields are wrong, never the submitted values. One entry per field: a numeric
-        # field fails both members of its int|float union, and the location is cut before the union tag.
+        # Report each invalid field once without exposing submitted values.
+        # Drop the union tag so int and float errors share the same location.
         by_field = {}
         for error in exc.errors():
             loc = tuple(str(part) for part in error['loc'][1:3])          # ('features', <feature name>)

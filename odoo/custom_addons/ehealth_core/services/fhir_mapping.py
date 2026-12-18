@@ -1,17 +1,8 @@
-"""Map FHIR R4 resources to field values of the eHealth Odoo models.
+"""Map supported Synthea FHIR R4 elements to Odoo values without database access.
 
-Supported: Patient, Encounter, Condition, Observation, MedicationRequest and the Medication resources
-that MedicationRequest.medicationReference points to.
-
-Pure Python on purpose: this module does not import Odoo, so the mapping rules can be unit-tested
-without a database and stay separate from persistence (see fhir_importer.py for that part).
-
-Only elements that Synthea 4.0.0 actually exports and that the thesis needs are read
-(docs/synthea_fhir_analysis.md §4-§5, docs/odoo_clinical_resources.md §2). Every other element of a
-resource is ignored. Missing optional elements map to None and are never replaced by a default.
-Elements that are missing although the platform needs them, or that are malformed, raise
-FhirMappingError. So do the forms of a choice element ([x]) that Synthea never exports: they are
-rejected rather than silently dropped.
+Absent optional elements map to None. Missing required data, malformed values
+and unsupported choices raise FhirMappingError. See fhir_importer.py
+for persistence and docs/thesis_phase2_odoo_validation.md for timing rules.
 """
 import re
 from datetime import date, datetime, timezone
@@ -27,15 +18,12 @@ MEDICATION_REQUEST_CATEGORY_SYSTEM = 'http://terminology.hl7.org/CodeSystem/medi
 
 # FHIR R4 "id" datatype (https://hl7.org/fhir/R4/datatypes.html#id). Synthea uses UUIDs.
 FHIR_ID_RE = re.compile(r'[A-Za-z0-9\-.]{1,64}')
-# Full-precision FHIR "date". Partial dates (YYYY, YYYY-MM) cannot be stored in an Odoo Date
-# without inventing the missing parts, so they are rejected.
+# Reject partial dates because Odoo Date requires a complete calendar date.
 FHIR_DATE_RE = re.compile(r'\d{4}-\d{2}-\d{2}')
-# FHIR "dateTime" with time and zone. Date-only or zone-less values are rejected, as in
-# scripts/analyze_synthea_fhir.py: an admission or discharge needs an unambiguous instant.
+# Require a time and zone to compare admission and discharge instants unambiguously.
 FHIR_INSTANT_RE = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})')
 
-# Value sets as {code: display}. The model selections are built from these, so mapper and models
-# cannot drift apart.
+# Share value sets with Odoo selections to keep validation consistent.
 # Patient.gender, required binding AdministrativeGender. Synthea only uses male/female.
 ADMINISTRATIVE_GENDER = {
     'male': 'Male',
@@ -55,8 +43,7 @@ ENCOUNTER_STATUS = {
     'entered-in-error': 'Entered in Error',
     'unknown': 'Unknown',
 }
-# Encounter.class codes (v3-ActCode) that Synthea 4.0.0 exports (docs §5). Note that Synthea maps
-# skilled-nursing-facility stays to IMP as well. Other codes are rejected until data contains them.
+# Synthea uses v3-ActCode IMP for both acute and skilled nursing stays.
 ENCOUNTER_CLASS = {
     'AMB': 'Ambulatory (AMB)',
     'EMER': 'Emergency (EMER)',
@@ -87,8 +74,7 @@ OBSERVATION_CATEGORY = {
     'therapy': 'Therapy',
     'activity': 'Activity',
 }
-# The Observation value[x] forms Synthea exports, as {value_type: label}. valueBoolean, valueInteger,
-# valueRange, valuePeriod etc. never occur and are rejected.
+# Accept only the Observation.value[x] variants exported by Synthea.
 OBSERVATION_VALUE_TYPE = {
     'quantity': 'Quantity',
     'codeable_concept': 'Coded',
@@ -159,8 +145,6 @@ class FhirMappingError(ValueError):
         super().__init__(message)
 
 
-# --------------------------------------------------------------------------- resources
-
 def parse_patient(resource):
     """Return ehealth.patient values for a FHIR R4 Patient resource."""
     fhir_id = _check_resource(resource, 'Patient')
@@ -172,8 +156,7 @@ def parse_patient(resource):
     if gender is not None and gender not in ADMINISTRATIVE_GENDER:
         fail(f'gender {gender!r} is not an AdministrativeGender code')
 
-    # Synthea records deaths only as deceasedDateTime. A bare deceasedBoolean=true carries no date,
-    # and the model does not store a death without one.
+    # deceasedBoolean alone cannot supply the required time of death.
     if resource.get('deceasedBoolean') is True:
         fail('deceasedBoolean=true without a date is not supported, deceasedDateTime is required')
     if resource.get('deceasedBoolean') not in (None, False):
@@ -190,12 +173,7 @@ def parse_patient(resource):
 
 
 def parse_encounter(resource):
-    """Return ehealth.encounter values for a FHIR R4 Encounter resource.
-
-    The subject is returned unresolved as 'patient_reference' (the literal reference string):
-    turning it into a Patient id needs the bundle (resolve_reference), and turning that into a
-    database record needs the importer.
-    """
+    """Map an encounter and leave patient_reference for the importer to resolve."""
     fhir_id = _check_resource(resource, 'Encounter')
     fail = _failer('Encounter', fhir_id)
 
@@ -253,11 +231,9 @@ def parse_encounter(resource):
 
 
 def parse_condition(resource):
-    """Return ehealth.condition values for a FHIR R4 Condition resource.
+    """Map a condition and leave patient and encounter references unresolved.
 
-    Subject and encounter are returned unresolved, as 'patient_reference' and 'encounter_reference'
-    (see parse_encounter). clinicalStatus and abatementDateTime are mapped as exported: in Synthea
-    they describe the condition at the end of the simulation.
+    Synthea exports clinicalStatus and abatementDateTime at simulation end.
     """
     fhir_id = _check_resource(resource, 'Condition')
     fail = _failer('Condition', fhir_id)
@@ -292,11 +268,7 @@ def parse_condition(resource):
 
 
 def parse_observation(resource):
-    """Return ehealth.observation values for a FHIR R4 Observation resource.
-
-    Subject and encounter are returned unresolved, as 'patient_reference' and 'encounter_reference'
-    (see parse_encounter). 'component_ids' holds the values of each component, in FHIR order.
-    """
+    """Map an observation, preserving component order and unresolved references."""
     fhir_id = _check_resource(resource, 'Observation')
     fail = _failer('Observation', fhir_id)
 
@@ -341,13 +313,10 @@ def parse_observation(resource):
 
 
 def parse_medication_request(resource):
-    """Return ehealth.medication.request values for a FHIR R4 MedicationRequest resource.
+    """Map a medication order, preserving subject, encounter and reason references.
 
-    Subject and encounter are returned unresolved, as 'patient_reference' and 'encounter_reference'
-    (see parse_encounter), and reasonReference as 'reason_condition_reference'. An inline
-    medicationCodeableConcept fills the medication_* values directly. A medicationReference is
-    returned as 'medication_reference': the importer reads the Medication from the bundle and maps it
-    with parse_medication. Synthea exports no end date or dispense period, so none is mapped.
+    Read inline codes directly. The importer resolves medicationReference against
+    the bundle. Synthea supplies neither an end date nor a dispense period.
     """
     fhir_id = _check_resource(resource, 'MedicationRequest')
     fail = _failer('MedicationRequest', fhir_id)
@@ -367,8 +336,7 @@ def parse_medication_request(resource):
     else:
         medication_reference = _reference(resource, element, fail, required=True)
 
-    # authoredOn is the only start date Synthea exports. Without it the request cannot be placed
-    # before or after an index discharge.
+    # Only authoredOn places the order relative to discharge in Synthea.
     if resource.get('authoredOn') is None:
         fail('authoredOn is missing')
 
@@ -402,11 +370,9 @@ def parse_medication_request(resource):
 
 
 def parse_medication(resource):
-    """Return the medication_* values of ehealth.medication.request for a FHIR R4 Medication resource.
+    """Map the referenced Medication's RxNorm code onto its order.
 
-    Synthea exports a Medication only as the target of one MedicationRequest.medicationReference, with
-    an RxNorm code and status "active" (always). It is therefore stored on that request, not as a
-    record of its own.
+    The importer stores no separate Medication record.
     """
     fhir_id = _check_resource(resource, 'Medication')
     fail = _failer('Medication', fhir_id)
@@ -419,14 +385,8 @@ def parse_medication(resource):
     }
 
 
-# --------------------------------------------------------------------------- bundles and references
-
 def bundle_resources(bundle):
-    """Return (resources, reference index) of a FHIR Bundle.
-
-    The index maps every entry's fullUrl and its relative "<Type>/<id>" form to (type, id), so that
-    both urn:uuid references (Synthea transaction bundles) and relative references resolve.
-    """
+    """Return bundle resources and index (type, ID) pairs by fullUrl and relative Type/id."""
     if not isinstance(bundle, dict) or bundle.get('resourceType') != 'Bundle':
         raise FhirMappingError('expected a FHIR Bundle')
     entries = bundle.get('entry') or []
@@ -440,7 +400,7 @@ def bundle_resources(bundle):
         resources.append(resource)
         rtype, rid = resource['resourceType'], resource.get('id')
         if not rid:
-            continue  # reported by the parser of that resource type, if it is a supported one
+            continue  # The resource parser checks required IDs.
         if entry.get('fullUrl'):
             index[entry['fullUrl']] = (rtype, rid)
         index[f'{rtype}/{rid}'] = (rtype, rid)
@@ -448,10 +408,9 @@ def bundle_resources(bundle):
 
 
 def resolve_reference(reference, expected_type, index=None):
-    """Return the id of the expected_type resource that a literal reference points to.
+    """Resolve a reference to an ID of the expected type.
 
-    Bundle-internal references (urn:uuid:...) only resolve through the bundle's index. Outside a
-    bundle, only relative references of the form "<expected_type>/<id>" are accepted.
+    Outside the bundle index, accept only relative Type/id references.
     """
     if index and reference in index:
         rtype, rid = index[reference]
@@ -463,8 +422,6 @@ def resolve_reference(reference, expected_type, index=None):
         return match.group(1)
     raise FhirMappingError(f'reference {reference!r} cannot be resolved to a {expected_type}')
 
-
-# --------------------------------------------------------------------------- helpers
 
 def _check_resource(resource, expected_type):
     if not isinstance(resource, dict):
@@ -486,7 +443,7 @@ def _failer(resource_type, resource_id):
 
 
 def _official_name(resource, fail):
-    """(given names, family name) of the official HumanName, else of the first one listed."""
+    """Return given and family names from the official name or the first name available."""
     names = resource.get('name')
     if names is None:
         return None, None
@@ -505,11 +462,7 @@ def _official_name(resource, fail):
 
 
 def _first_snomed_coding(concepts, path, fail):
-    """(code, display) of the first SNOMED CT coding in a list of CodeableConcepts.
-
-    Same rule as snomed_coding() in scripts/analyze_synthea_fhir.py, which the readmission rules
-    are defined on.
-    """
+    """Use the first SNOMED CT code and display, as in scripts/analyze_synthea_fhir.py."""
     if concepts is None:
         return None, None
     if not isinstance(concepts, list) or not all(isinstance(c, dict) for c in concepts):
@@ -524,10 +477,9 @@ def _first_snomed_coding(concepts, path, fail):
 
 
 def _preferred_coding(concept, preferred_system, path, fail):
-    """(system, code, display) of a required CodeableConcept: its first preferred_system coding, else its first coding.
+    """Return the first preferred coding or fall back to the first coding.
 
-    Every coding needs a system and a code. A concept with text only cannot be compared across
-    records or used as a feature, so it is rejected. preferred_system=None takes the first coding.
+    Require a system and code for every entry to support comparisons across records.
     """
     if concept is None:
         fail(f'{path} is missing')
@@ -592,10 +544,7 @@ def _reference(resource, element, fail, required=False):
 
 
 def _choice(element, prefix, supported, fail, path=''):
-    """Name of the one <prefix>[x] element that is present (e.g. 'valueQuantity'), or None.
-
-    Forms outside supported are rejected instead of being dropped silently.
-    """
+    """Return the single supported choice key or None. Reject unsupported variants."""
     names = [name for name, value in element.items()
              if value is not None and name.startswith(prefix) and name[len(prefix):][:1].isupper()]
     if len(names) > 1:
@@ -686,10 +635,9 @@ def source_timing(resource, medication=None):
 
 
 def _parse_instant(value, path, fail):
-    """FHIR dateTime with time and zone -> naive UTC datetime, as Odoo stores Datetime fields.
+    """Normalize a zoned FHIR dateTime to naive UTC for Odoo.
 
-    Synthea renders instants in the generating machine's local offset, so normalising to UTC is
-    required. The importer stores the subsecond remainder separately via source_timing.
+    source_timing preserves subsecond precision for discharge cutoffs.
     """
     if value is None:
         return None

@@ -1,8 +1,6 @@
-"""Tests of the final-validation helpers (ml/src/uci_validation.py; needs .venv-ml).
+"""Test calibration, threshold selection, subgroup limits and feature ablation.
 
-Only the logic that decides reported numbers is tested: cross-fitted calibration must not use a fold's
-own labels, the calibration metrics must be right on known cases, the threshold rule, the subgroup
-minimum sizes, and the feature sets of the ablation.
+Each calibration fold must exclude its own labels from fitting.
 """
 import importlib.util
 import sys

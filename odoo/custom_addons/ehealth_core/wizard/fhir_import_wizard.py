@@ -8,17 +8,14 @@ from odoo.fields import Command
 from ..services.fhir_batch_import import MAX_BUNDLES, MIB, FhirBatchImport
 
 IMPORT_DIR_PARAM = 'ehealth_core.fhir_import_dir'
-# Without the parameter: the repository's data/synthea/fhir/, the git-ignored folder for FHIR bundles
-# selected for import (README). This file is <project>/odoo/custom_addons/ehealth_core/wizard/.
+# Default to the git-ignored sample directory under data/synthea/fhir.
 DEFAULT_IMPORT_DIR = Path(__file__).resolve().parents[4] / 'data' / 'synthea' / 'fhir'
 
 
 class EhealthFhirImportWizard(models.TransientModel):
-    """Import one uploaded FHIR R4 bundle, or a sample folder of bundles, and show what happened.
+    """Import a bundle or sample folder through FhirBatchImport and report each outcome.
 
-    The import itself is FhirBatchImport (services/fhir_batch_import.py). Folders are read from the
-    FHIR import directory only: the system parameter ehealth_core.fhir_import_dir (settable by
-    administrators only), else DEFAULT_IMPORT_DIR. A folder name cannot leave that directory.
+    Restrict folders to the administrator's ehealth_core.fhir_import_dir or its default.
     """
     _name = 'ehealth.fhir.import.wizard'
     _description = 'Import FHIR Bundles'
@@ -93,7 +90,7 @@ class EhealthFhirImportWizard(models.TransientModel):
 
 
 class EhealthFhirImportWizardLine(models.TransientModel):
-    """The outcome of one bundle of an import run."""
+    """Report the outcome of one bundle."""
     _name = 'ehealth.fhir.import.wizard.line'
     _description = 'FHIR Bundle Import Result'
     _order = 'sequence, id'

@@ -1,31 +1,12 @@
 """Extended Synthea evaluation: can a larger Synthea population support 30-day readmission ML?
 
-Runs in the ML environment (.venv-ml). Input: the per-batch outputs of scripts/run_synthea_batches.ps1, i.e. the
-reference analysis CSV (scripts/analyze_synthea_fhir.py) and the leakage-safe feature CSV
-(ml/src/readmission_features.py) of every independent 1,000-patient seed batch. Cohort, labels and the 54
-features are the existing, validated definitions and are not changed here.
+Evaluate the 54 historical features and labels from scripts/run_synthea_batches.ps1.
+The prespecified protocol checks statistical feasibility (tier A) and simulator
+effects (tier B). See docs/thesis_phase4_synthea_validation.md for the outcome.
 
-Protocol (docs/synthea_ml_extended_evaluation.md), fixed in the constants below before any new batch was analysed:
-1. describe  per stage (5,000 = seeds 42-46, 10,000 = seeds 42-51): volume, labels, mechanisms, timing, seed
-             replication, attribute dependence, feature availability, leakage audit (including a truncation test
-             on the raw bundles), statistical suitability and the suitability criteria:
-               tier A (statistical feasibility) and tier B (outcome reflects patient risk, not simulator structure).
-2. models    only if tier A passes. Logistic Regression, Random Forest and XGBoost with pre-specified,
-             untuned configurations, plus a prevalence and an index-admission lookup baseline, on 5 x 5
-             repeated patient-grouped stratified folds. If tier B fails, this is a diagnostic experiment on
-             what the models learn from the simulator, not a readmission risk model.
-3. uci       recomputes the out-of-fold scores of the three selected UCI configurations (read-only) to add
-             PR-AUC and calibration of all three on the same footing.
-4. compare   Synthea vs UCI tables.
-Outputs go to ml/results/synthea_extended/ only: never to ml/models/ or to the UCI result folders.
-
-Usage (from the repository root):
-    .venv-ml\\Scripts\\python.exe ml\\src\\synthea_extended.py protocol
-    .venv-ml\\Scripts\\python.exe ml\\src\\synthea_extended.py settings-check <check run>\\fhir <pilot run>\\fhir
-    .venv-ml\\Scripts\\python.exe ml\\src\\synthea_extended.py describe --stage stage1_5000 --raw-dir <raw>
-    .venv-ml\\Scripts\\python.exe ml\\src\\synthea_extended.py models --stage stage2_10000
-    .venv-ml\\Scripts\\python.exe ml\\src\\synthea_extended.py uci
-    .venv-ml\\Scripts\\python.exe ml\\src\\synthea_extended.py compare --stage stage2_10000
+Only a tier A pass permits modelling on five repeats of five patient-grouped
+stratified folds. If tier B fails, results describe simulator behaviour only.
+The UCI comparison uses out-of-fold scores. Outputs stay in ml/results/synthea_extended/.
 """
 import argparse
 import dataclasses
@@ -64,18 +45,18 @@ PROCESSED_DIR = PROJECT_ROOT / 'data' / 'processed'
 RESULTS_DIR = PROJECT_ROOT / 'ml' / 'results' / 'synthea_extended'
 DEFAULT_RAW_DIR = Path(os.environ.get(reference.RAW_DIR_ENV) or reference.DEFAULT_RAW_DIR)
 
-# ---- staged data: independent 1,000-living-patient batches, identical settings except the seed.
-# Seed 42 is the existing pilot (docs/synthea_pilot_1000.md), reused unchanged.
+# Each seed targets 1,000 living patients. Both stages reuse the seed-42 pilot.
+# See docs/thesis_phase4_synthea_validation.md for generation settings and limits.
 RUN_NAME = 'synthea-4.0.0_p1000_seed{seed}_ref20261122_hist0_excl-Claim-ExplanationOfBenefit'
 STAGES = {'stage1_5000': tuple(range(42, 47)), 'stage2_10000': tuple(range(42, 52))}
 
-TARGET = features_pipeline.TARGET                       # readmitted_30d_unplanned (unchanged primary target)
+TARGET = features_pipeline.TARGET                       # primary unplanned readmission label
 ALL_CAUSE = 'readmitted_30d_all_cause'
-FEATURES = features_pipeline.FEATURE_COLUMNS            # the 54 validated predictors
+FEATURES = features_pipeline.FEATURE_COLUMNS            # 54 historical Synthea predictors
 CATEGORICAL = features_pipeline.CATEGORICAL_FEATURES
-GROUP = 'split_group'                                   # = patient
+GROUP = 'split_group'                                   # patient ID
 
-# ---- index groups of synthea_pilot_1000.md section 6, by the index admission's reason code (known at discharge)
+# Group index admissions by reason code available at discharge.
 INDEX_GROUPS = {
     '399261000': 'cabg_pathway',   # History of coronary artery bypass grafting: ICU transfer / ward after CABG
     '274531002': 'cabg_pathway',   # Abnormal findings diagnostic imaging heart: CABG work-up admission
@@ -84,9 +65,8 @@ INDEX_GROUPS = {
 }
 INDEX_GROUP_ORDER = ('cabg_pathway', 'chf', 'mi', 'other_unplanned', 'planned')
 
-# ---- readmission mechanisms, identified by the readmission episode, classified from the module source
-# (synthea-with-dependencies.jar, Synthea 4.0.0) BEFORE any new batch was analysed. "fixed" classes have an
-# event probability that no patient attribute changes.
+# Classify returns using Synthea module rules fixed before analysing new batches.
+# In fixed classes, patient attributes do not alter the event probability.
 MECHANISMS = {
     'post_cabg_ward_readmission': {
         'class': 'fixed_probability', 'module': 'heart/cabg/postop.json',
@@ -107,7 +87,7 @@ MECHANISM_LABELS = {'post_cabg_ward_readmission': 'post-CABG ward readmission', 
                     'staged_cabg_workup': 'staged CABG work-up', 'unclassified': 'unclassified'}
 CABG_HISTORY = 'History of coronary artery bypass grafting (situation)'
 
-# ---- suitability criteria (synthea_pilot_1000.md section 7, made operational)
+# Prespecified suitability criteria (docs/thesis_phase4_synthea_validation.md).
 CRITERIA = {
     # tier A: statistical feasibility of training and evaluating the three algorithms
     'A1_min_unplanned_events': 100,
@@ -119,19 +99,18 @@ CRITERIA = {
     'B1_max_share_fixed_mechanisms': 0.50,         # share of unplanned events from FIXED_CLASSES
     'B2_max_index_lookup_cv_auc': 0.80,            # mean pooled out-of-fold ROC-AUC of the index lookup
 }
-# Riley et al. (2020) assumptions, as in synthea_pilot_1000.md section 7
+# Riley et al. (2020) sample size assumptions.
 RILEY = {'r2_cs_share_of_max': 0.15, 'shrinkage': 0.9, 'nagelkerke_optimism': 0.05, 'risk_margin': 0.05}
-# Stage 2 (10,000 patients) is generated if, at 5,000, tier A fails and the point projection of events at
-# 10,000 patients reaches A1, or if an unclassified mechanism appeared.
+# Extend from 5,000 to 10,000 if tier A fails but projected events reach A1,
+# or if any mechanism remains unclassified.
 STAGE2_RULE = 'tier A fails at 5,000 and projected events at 10,000 >= A1, or unclassified mechanisms'
 
-# ---- leakage audit
 UNIVARIATE_AUC_FLAG = 0.90                         # a single predictor ranking the outcome this well is inspected
 TRUNCATION_SAMPLE_PER_BATCH = 40                   # random patients per batch, plus every patient with a positive
 SAMPLE_SEED = 42
 
-# ---- models (step 2). Pre-specified configurations from the UCI grids, deliberately untuned: with ~100 events,
-# tuning on the same folds would add optimism.
+# Use prespecified UCI grid configurations. With ~100 events, tuning on
+# evaluation folds would bias estimates upward.
 REPEAT_SEEDS = (42, 43, 44, 45, 46)
 FOLDS = 5
 THRESHOLD = 0.5                                    # class-weighted models: the balanced operating point (as UCI)
@@ -143,8 +122,7 @@ MODEL_PARAMS = {
     'random_forest': {'n_estimators': 300, 'max_depth': 10, 'min_samples_leaf': 5},
     'xgboost': {'n_estimators': 200, 'max_depth': 3, 'learning_rate': 0.05},
 }
-# Descriptors of the index episode itself (its identity, pathway and in-stay activity). Removing them leaves
-# patient-level history: demographics, prior utilisation, comorbidity, labs and medications before discharge.
+# Remove index-stay descriptors to isolate the contribution of patient history.
 INDEX_EPISODE_FEATURES = ['length_of_stay_days', 'index_encounter_count', 'index_icu_stay', 'admitted_via_emergency',
                           'index_type_code', 'index_reason_code', 'index_planned_category',
                           'conditions_recorded_during_stay', 'observations_during_stay', 'medication_requests_during_stay']
@@ -161,14 +139,12 @@ LABELS = {'majority': 'Prevalence baseline', 'index_lookup': 'Index-admission lo
           'logistic_regression': 'Logistic Regression', 'random_forest': 'Random Forest', 'xgboost': 'XGBoost'}
 
 
-# --------------------------------------------------------------------------- loading
-
 def run_name(seed):
     return RUN_NAME.format(seed=seed)
 
 
 def bundle_index(fhir_dir):
-    """Patient id -> bundle path. Synthea names patient bundles <Given>_<Family>_<Patient.id>.json."""
+    """Index Synthea patient bundles by the patient ID suffix in each filename."""
     return {path.stem.rsplit('_', 1)[-1]: path for path in sorted(Path(fhir_dir).glob('*.json'))
             if not path.name.startswith(('hospitalInformation', 'practitionerInformation'))}
 
@@ -184,7 +160,7 @@ def read_report_patients(path):
 
 
 def load_batch(seed, raw_dir):
-    """The eligible index rows of one batch (features + reference displays) and the batch facts."""
+    """Join eligible feature rows to reference displays and return batch statistics."""
     run = run_name(seed)
     analysis_dir, feature_dir = PROCESSED_DIR / run, PROCESSED_DIR / 'ml' / run
     analysis = pd.read_csv(analysis_dir / 'readmission_analysis.csv', keep_default_na=False, dtype=str)
@@ -245,7 +221,7 @@ def index_group(planned, reason):
 
 
 def mechanism(next_type, next_reason):
-    """The module path that produced an unplanned readmission, identified by the readmission episode."""
+    """Infer the generating module path from the returning episode."""
     if next_reason == CABG_HISTORY and next_type == 'Admission to ward (procedure)':
         return 'post_cabg_ward_readmission'
     if next_reason == 'Chronic congestive heart failure (disorder)':
@@ -266,8 +242,6 @@ def annotate(df):
     return df
 
 
-# --------------------------------------------------------------------------- statistics helpers
-
 def clopper_pearson(k, n, alpha=0.05):
     low = stats.beta.ppf(alpha / 2, k, n - k + 1) if k > 0 else 0.0
     high = stats.beta.ppf(1 - alpha / 2, k + 1, n - k) if k < n else 1.0
@@ -280,7 +254,7 @@ def rate(k, n):
 
 def riley_minimum(prevalence, parameters, r2_share=RILEY['r2_cs_share_of_max'], shrinkage=RILEY['shrinkage'],
                   optimism=RILEY['nagelkerke_optimism'], margin=RILEY['risk_margin']):
-    """Minimum development sample size for a binary-outcome prediction model (Riley et al., BMJ 2020, criteria 1-3)."""
+    """Estimate minimum sample size for binary prediction (Riley et al., BMJ 2020, criteria 1-3)."""
     max_r2 = 1 - (prevalence ** prevalence * (1 - prevalence) ** (1 - prevalence)) ** 2
     r2 = r2_share * max_r2
     n1 = parameters / ((shrinkage - 1) * math.log(1 - r2 / shrinkage))
@@ -293,7 +267,7 @@ def riley_minimum(prevalence, parameters, r2_share=RILEY['r2_cs_share_of_max'], 
 
 
 def cv_folds(df, seed):
-    """Patient-grouped, outcome-stratified fold number of every row (StratifiedGroupKFold, shuffled with seed)."""
+    """Assign shuffled, outcome-stratified folds while keeping each patient in one fold."""
     folds = np.full(len(df), -1)
     splitter = StratifiedGroupKFold(n_splits=FOLDS, shuffle=True, random_state=seed)
     for fold, (_, test) in enumerate(splitter.split(df, df[TARGET], df[GROUP])):
@@ -306,7 +280,7 @@ def cv_folds(df, seed):
 
 
 def lookup_scores(train, test, key='lookup_key'):
-    """Positive rate of the index admission's (category, type, reason) in the training part; unseen -> prevalence."""
+    """Use training rates by category, type and reason. Fall back to training prevalence."""
     rates = train.groupby(key)[TARGET].mean()
     return test[key].map(rates).fillna(train[TARGET].mean()).to_numpy(dtype=float)
 
@@ -320,8 +294,6 @@ def hanley_ci(area, positives, negatives):
     se = uv.hanley_mcneil_se(area, positives, negatives)
     return [max(0.0, area - 1.96 * se), min(1.0, area + 1.96 * se)]
 
-
-# --------------------------------------------------------------------------- describe
 
 def volume_and_labels(df, batches):
     facts = [b['facts'] for b in batches]
@@ -352,7 +324,7 @@ def volume_and_labels(df, batches):
 
 
 def seed_replication(df, batches):
-    """Unplanned rate per independent batch and a Monte Carlo test that the batches share one rate."""
+    """Test for a common unplanned rate across independent batches by Monte Carlo simulation."""
     table = []
     for b in batches:
         rows = df[df['batch_seed'] == b['facts']['seed']]
@@ -430,7 +402,7 @@ ATTRIBUTES = ('age_at_discharge_years', 'charlson_index', 'length_of_stay_days',
 
 
 def attribute_dependence(df):
-    """Within index groups with enough events: do patient attributes differ between readmitted and not?"""
+    """Compare attributes by readmission status within index groups with sufficient events."""
     out = {}
     for group in ('cabg_pathway', 'chf', 'mi'):
         rows = df[df['index_group'] == group]
@@ -504,7 +476,7 @@ def statistical(df):
 
 
 def lookup_baseline(df):
-    """In-sample and patient-grouped cross-validated ROC-AUC of the index lookup (and of the 5 index groups)."""
+    """Compare in-sample and patient-grouped CV ROC-AUC for the lookup and five index groups."""
     out = {}
     for name, key in (('category_type_reason', 'lookup_key'), ('index_group', 'index_group')):
         in_sample = df[key].map(df.groupby(key)[TARGET].mean())
@@ -521,7 +493,7 @@ def lookup_baseline(df):
 
 
 def univariate_screen(df):
-    """In-sample ROC-AUC of every single predictor (numeric: its value; categorical: its level's positive rate)."""
+    """Compute in-sample ROC-AUC by numeric value or category-specific positive rate."""
     y = df[TARGET].to_numpy()
     out = {}
     for name in FEATURES:
@@ -539,8 +511,7 @@ def univariate_screen(df):
 
 
 def truncated_record(record, t):
-    """The patient record as it was known at time t: facts after t are removed, an abatement after t is
-    unknown, an encounter still running at t ends at t, and a later death is unknown."""
+    """Drop events after t, hide later deaths and abatements, and cap known encounter ends at t."""
     patient = record.patient
     known = clinical_records.PatientRecord(dataclasses.replace(
         patient, deceased=patient.deceased if patient.deceased is not None and patient.deceased <= t else None))
@@ -571,8 +542,7 @@ def truncation_features(record, encounter_id, discharge):
 
 
 def truncation_test(df, batches, raw_dir, per_batch=TRUNCATION_SAMPLE_PER_BATCH):
-    """Empirical leakage test on raw bundles: for sampled patients, every index row's features (1) are reproduced
-    from the raw bundle and (2) are unchanged when everything after the index discharge is removed."""
+    """Check that sampled bundle features match the export before and after discharge truncation."""
     rng = np.random.default_rng(SAMPLE_SEED)
     checked = rows_checked = reproduced_mismatch = truncation_mismatch = 0
     differing = Counter()
@@ -660,7 +630,7 @@ def evaluate_criteria(volume, mech, stat, lookup):
 
 
 def projection(volume, mech, target_patients=10000):
-    """Point and Poisson 95% projection of unplanned events for a population of target_patients living patients."""
+    """Project unplanned events and a 95% Poisson interval for the target living population."""
     alive, events = volume['patients_alive'], volume['unplanned']['events']
     factor = target_patients / alive
     low, high = (stats.chi2.ppf(0.025, 2 * events) / 2 if events else 0.0), stats.chi2.ppf(0.975, 2 * (events + 1)) / 2
@@ -703,8 +673,6 @@ def describe(stage, raw_dir, per_batch=TRUNCATION_SAMPLE_PER_BATCH, out_root=RES
     return result
 
 
-# --------------------------------------------------------------------------- models
-
 def preprocessor(algorithm, columns):
     numeric = [c for c in columns if c not in CATEGORICAL]
     categorical = [c for c in columns if c in CATEGORICAL]
@@ -727,7 +695,7 @@ def preprocessor(algorithm, columns):
 
 
 def build_model(algorithm, columns, y_train):
-    """Preprocessing + classifier, everything learned is fitted on the training part only."""
+    """Fit preprocessing and classification together on training rows only."""
     params = MODEL_PARAMS[algorithm]
     if algorithm == 'logistic_regression':
         model = LogisticRegression(**params, class_weight='balanced', max_iter=5000)
@@ -764,7 +732,7 @@ def model_names():
 
 
 def cross_validate_all(df):
-    """Out-of-fold scores of every model on every repeat, and per-fold metrics."""
+    """Collect fold metrics and out-of-fold scores for each model and repeat."""
     y = df[TARGET].to_numpy()
     oof = {(name, seed): np.full(len(df), np.nan) for name in model_names() for seed in REPEAT_SEEDS}
     folds_of = {}
@@ -782,8 +750,8 @@ def cross_validate_all(df):
                     scores[f'{algorithm}:{fs}'] = pipeline.predict_proba(test[columns])[:, 1]
             for name, s in scores.items():
                 oof[(name, seed)][mask] = s
-                # The lookup is a rate: its balanced operating point is the training prevalence, which is what
-                # class weighting moves the 0.5 threshold of the models to.
+                # Use training prevalence as the lookup threshold, analogous to 0.5
+                # for classifiers trained with balanced class weights.
                 threshold = prevalence if name == 'index_lookup' else THRESHOLD
                 per_fold[name].append({'repeat': seed, 'fold': fold, **fold_metrics(y_test, s, threshold)})
             print(f'repeat {seed} fold {fold}: ' + ', '.join(
@@ -793,7 +761,7 @@ def cross_validate_all(df):
 
 
 def pooled_and_calibration(df, oof, folds_of):
-    """Per repeat: pooled out-of-fold ROC-AUC / PR-AUC and calibration (raw and cross-fitted Platt)."""
+    """Pool each repeat's held-out scores for ROC-AUC, PR-AUC and cross-fitted Platt calibration."""
     y = df[TARGET].to_numpy()
     out = {}
     for name in model_names():
@@ -819,8 +787,10 @@ def pooled_and_calibration(df, oof, folds_of):
 
 
 def cluster_bootstrap(df, oof, seed=REPEAT_SEEDS[0], replicates=BOOTSTRAP_REPLICATES):
-    """Patient-cluster bootstrap 95% intervals of the pooled out-of-fold ROC-AUC / PR-AUC of the first repeat,
-    and of the differences that answer the research question (model vs lookup, full vs patient history)."""
+    """Bootstrap patients for 95% intervals on first-repeat out-of-fold ROC-AUC and PR-AUC.
+
+    Compare models with the lookup and the full feature set with patient history.
+    """
     y = df[TARGET].to_numpy()
     patients = pd.factorize(df[GROUP])[0]
     rows_of = [np.flatnonzero(patients == p) for p in range(patients.max() + 1)]
@@ -848,8 +818,7 @@ def cluster_bootstrap(df, oof, seed=REPEAT_SEEDS[0], replicates=BOOTSTRAP_REPLIC
 
 
 def within_groups(df, oof, seed=REPEAT_SEEDS[0]):
-    """ROC-AUC inside each index group (first repeat's out-of-fold scores): can the models rank patients whose
-    index admission belongs to the same module path?"""
+    """Assess within-group ranking using the first repeat's out-of-fold ROC-AUC."""
     y = df[TARGET].to_numpy()
     out = {}
     for group in INDEX_GROUP_ORDER:
@@ -865,7 +834,7 @@ def within_groups(df, oof, seed=REPEAT_SEEDS[0]):
 
 
 def interpretation(df):
-    """Most influential predictors of the full XGBoost and Logistic Regression fitted on all rows. Associations only."""
+    """Rank full-data XGBoost and logistic regression associations without causal interpretation."""
     y = df[TARGET].to_numpy()
     out = {}
     for algorithm in ('xgboost', 'logistic_regression'):
@@ -919,11 +888,11 @@ def models(stage, raw_dir, out_root=RESULTS_DIR):
     return result
 
 
-# --------------------------------------------------------------------------- UCI reference
-
 def uci_reference(out_root=RESULTS_DIR):
-    """Out-of-fold scores of the three selected UCI configurations on the 5 predefined patient-grouped folds,
-    recomputed read-only to add PR-AUC and calibration. Checks that the saved CV ROC-AUC is reproduced."""
+    """Recompute out-of-fold PR-AUC and calibration on the five fixed UCI patient folds.
+
+    Verify the saved CV ROC-AUC for each selected configuration.
+    """
     started = time.perf_counter()
     saved = json.loads((um.RESULTS_DIR / 'results.json').read_text(encoding='utf-8'))
     if hashlib.sha256(um.DATA_FILE.read_bytes()).hexdigest() != saved['dataset']['sha256']:
@@ -953,8 +922,6 @@ def uci_reference(out_root=RESULTS_DIR):
     write_json(out_root / 'uci_reference.json', out)
     return out
 
-
-# --------------------------------------------------------------------------- comparison
 
 def compare(stage, out_root=RESULTS_DIR):
     dataset = json.loads((out_root / stage / 'dataset.json').read_text(encoding='utf-8'))
@@ -987,8 +954,6 @@ def compare(stage, out_root=RESULTS_DIR):
     print(text)
 
 
-# --------------------------------------------------------------------------- figures
-
 PALETTE = {'logistic_regression': '#2a78d6', 'random_forest': '#eb6834', 'xgboost': '#1baf7a',
            'index_lookup': '#52514e', 'reference': '#a8a7a2'}
 STYLE = {'logistic_regression': '-', 'random_forest': '--', 'xgboost': '-.', 'index_lookup': (0, (1, 1.5))}
@@ -1009,7 +974,7 @@ def save(figure, path_stem):
 
 
 def figure_events(df, result, out_dir):
-    """(a) unplanned events per 1,000 patients in each independent seed batch, (b) readmission delay by mechanism."""
+    """Plot batch events per 1,000 patients and readmission delay by mechanism."""
     plt = _pyplot()
     figure, (left, right) = plt.subplots(1, 2, figsize=(10, 3.6), gridspec_kw={'width_ratios': [1, 1.3]})
     batches = result['seed_replication']['batches']
@@ -1041,7 +1006,7 @@ def figure_events(df, result, out_dir):
 
 
 def figure_models(df, oof, result, out_dir):
-    """ROC and precision-recall curves (first repeat, pooled out-of-fold) of the full models and the lookup."""
+    """Plot first-repeat pooled ROC and precision-recall curves for full models and the lookup."""
     plt = _pyplot()
     y = df[TARGET].to_numpy()
     seed = REPEAT_SEEDS[0]
@@ -1070,12 +1035,11 @@ def figure_models(df, oof, result, out_dir):
     plt.close(figure)
 
 
-# --------------------------------------------------------------------------- tracing (post hoc)
-
 def trace_unclassified(stage, raw_dir, out_root=RESULTS_DIR):
-    """Post hoc, after describe: for every unplanned event that the pre-specified rules leave 'unclassified', the
-    index and readmission encounters with the procedures and conditions recorded in the readmission encounter,
-    so that the generating module can be identified from the raw bundle."""
+    """Trace returns left unclassified by the prespecified rules.
+
+    Use encounter, procedure and condition details for post hoc module review.
+    """
     out = []
     for seed in STAGES[stage]:
         run = run_name(seed)
@@ -1112,13 +1076,12 @@ def trace_unclassified(stage, raw_dir, out_root=RESULTS_DIR):
     return out
 
 
-# --------------------------------------------------------------------------- generation settings check
-
 def settings_check(check_fhir, reference_fhir, out_root=RESULTS_DIR):
-    """Do the low-memory generation settings change simulated content? The patients of a small check run with
-    the same seed and end date occupy the first population slots of the reference run, so every resource of
-    each check patient is compared with the same-id resource of the reference run (Provenance excluded: it only
-    lists the bundle's other resources)."""
+    """Compare low-memory and reference runs with the same seed and end date.
+
+    Match resources by ID for the shared initial patients. Exclude Provenance,
+    which lists other resources in the bundle.
+    """
     def resources(path):
         bundle = json.loads(Path(path).read_bytes())
         return {(e['resource']['resourceType'], e['resource']['id']): e['resource'] for e in bundle.get('entry', [])
@@ -1148,10 +1111,8 @@ def settings_check(check_fhir, reference_fhir, out_root=RESULTS_DIR):
     return result
 
 
-# --------------------------------------------------------------------------- protocol, io
-
 def protocol():
-    """Everything fixed before the analysis, with the hash of this file."""
+    """Record the prespecified protocol and the hash of this source file."""
     return {'created_utc': now(), 'source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'stages': STAGES, 'run_name': RUN_NAME, 'target': TARGET, 'secondary_label': ALL_CAUSE,
             'features': list(FEATURES), 'index_groups': INDEX_GROUPS, 'mechanisms': MECHANISMS,

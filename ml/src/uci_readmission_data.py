@@ -1,21 +1,13 @@
 """Read-only access to the UCI "Diabetes 130-US Hospitals for Years 1999-2008" dataset, and its raw audit.
 
-Source: UCI Machine Learning Repository, dataset 296, https://doi.org/10.24432/C5230J (CC BY 4.0),
-downloaded unchanged by scripts/download_uci_diabetes.py into data/uci_diabetes/raw/. Variable
-semantics follow the UCI variable table and Strack et al. (2014), https://doi.org/10.1155/2014/781670.
+UCI dataset 296 (CC BY 4.0), https://doi.org/10.24432/C5230J.
+Variable definitions follow UCI and Strack et al. (2014), https://doi.org/10.1155/2014/781670.
+scripts/download_uci_diabetes.py preserves the source files. uci_preprocessing.py
+defines the cohorts.
 
-Nothing here modifies or filters the data: load_raw returns every row as the original strings, and
-audit() only counts. Cleaning and cohort decisions are in uci_preprocessing.py.
-
-Raw conventions (verified in the file, not assumed):
-* "?" marks a missing value (race, weight, payer_code, medical_specialty, diag_1..3);
-* "None" in max_glu_serum and A1Cresult means "test not performed" (UCI: "none if not measured"), a
-  valid category and not a missing value;
-* the three *_id columns use codes whose IDS_mapping.csv description is NULL, Not Available, Not
-  Mapped or Unknown/Invalid for "no information".
-
-Usage (from the repository root):
-    .venv\\Scripts\\python.exe ml\\src\\uci_readmission_data.py audit
+Keep raw strings intact. "?" denotes missing data, while "None" in max_glu_serum
+or A1Cresult denotes an unperformed test. IDS_mapping.csv defines the codes for
+unavailable, unmapped or unknown values in the three administrative ID fields.
 """
 import argparse
 import csv
@@ -60,7 +52,7 @@ TARGET_VALUES = ('<30', '>30', 'NO')
 
 
 def load_raw(path=DATA_FILE):
-    """All rows of diabetic_data.csv as dicts of the original strings. Checks the header only."""
+    """Validate the header and read all rows as original strings."""
     with open(path, newline='', encoding='utf-8') as fh:
         reader = csv.DictReader(fh)
         if tuple(reader.fieldnames) != COLUMNS:
@@ -69,7 +61,7 @@ def load_raw(path=DATA_FILE):
 
 
 def load_id_mappings(path=MAPPING_FILE):
-    """{column: {code: description}} from IDS_mapping.csv, which holds three tables separated by ','-only lines."""
+    """Read the three comma-separated mapping tables into per-column code dictionaries."""
     mappings, current = {}, None
     with open(path, newline='', encoding='utf-8') as fh:
         for row in csv.reader(fh):
@@ -92,7 +84,7 @@ def no_information_codes(mappings):
 
 
 def verify_manifest(manifest_path=MANIFEST_FILE):
-    """True if every file listed in the download manifest still has its recorded size and SHA-256."""
+    """Check file sizes and SHA-256 hashes against the download manifest."""
     manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     for entry in manifest['files']:
         path = Path(manifest_path).parent / entry['filename']
@@ -107,7 +99,7 @@ def _share(count, total):
 
 
 def audit(rows, mappings):
-    """Raw, read-only statistics of the dataset (Phase 3 of docs/uci_readmission_dataset.md)."""
+    """Summarize the unfiltered UCI dataset without changing the raw files."""
     n = len(rows)
     empty_codes = no_information_codes(mappings)
     encounters = Counter(row[ENCOUNTER_ID] for row in rows)
@@ -134,8 +126,8 @@ def audit(rows, mappings):
                         mean=round(statistics.fmean(numbers), 3))
         columns[column] = info
 
-    # Readmission label of the patient's previous encounter (by encounter_id) vs. this encounter's
-    # count of inpatient visits in the year before: evidence on whether encounter_id is chronological.
+    # Check whether encounter_id suggests chronology by comparing the previous
+    # readmission label with the current count of inpatient visits in the prior year.
     by_patient = defaultdict(list)
     for row in rows:
         by_patient[row[PATIENT_ID]].append(row)

@@ -4,10 +4,9 @@ from ..services.fhir_mapping import OBSERVATION_CATEGORY, OBSERVATION_STATUS, OB
 
 
 class EhealthObservationValueMixin(models.AbstractModel):
-    """The value[x] of an Observation or of one of its components, in the forms Synthea exports.
+    """Store the FHIR value[x] variant for an observation or component.
 
-    value_type records which FHIR element was present. It is the only way to tell a missing quantity
-    from a measured 0, because Odoo stores an empty Float as 0.0.
+    Odoo reads an empty Float as 0.0, so only value_type distinguishes a measured zero.
     """
     _name = 'ehealth.observation.value.mixin'
     _description = 'Observation Value Mixin'
@@ -40,11 +39,10 @@ class EhealthObservationValueMixin(models.AbstractModel):
 
 
 class EhealthObservation(models.Model):
-    """One FHIR R4 Observation: a lab result, vital sign, survey score or social-history finding.
+    """Store a FHIR R4 observation and its panel components.
 
-    Panels such as blood pressure have no value of their own. Their values are components (systolic
-    and diastolic blood pressure exist in Synthea only as components of LOINC 85354-9). Not stored:
-    the US Core profile metadata and the narrative.
+    Synthea reports systolic and diastolic pressures only as components of
+    LOINC 85354-9. The panel itself has no value.
     """
     _name = 'ehealth.observation'
     _description = 'Observation'

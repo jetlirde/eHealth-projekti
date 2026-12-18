@@ -40,7 +40,7 @@ BUNDLE_C_CREATED = {
 
 
 def relative(resource, **references):
-    """The resource with its references replaced by relative ones, e.g. subject='Patient/<id>'."""
+    """Convert bundle references to relative Type/id references."""
     for element, reference in references.items():
         if element == 'reasonReference':
             resource[element] = [{'reference': reference}]
@@ -88,9 +88,9 @@ class TestClinicalImporter(EhealthImportCase):
         self.assertEqual(self._record('ehealth.observation', PATIENT_C_BLOOD_PRESSURE).component_ids, components)
 
     def test_bundle_order_does_not_matter(self):
-        """Resources are imported by type in dependency order, not in bundle order."""
+        """Verify that import follows dependencies even with reversed bundle order."""
         bundle = load_bundle('c')
-        bundle['entry'].reverse()       # MedicationRequests first, Patient last
+        bundle['entry'].reverse()
         self.assertEqual(self.importer.import_bundle(bundle), BUNDLE_C_CREATED)
         self.assertEqual(self._record('ehealth.medication.request', PATIENT_C_CIPRO).reason_condition_id,
                          self._record('ehealth.condition', PATIENT_C_CYSTITIS))
@@ -126,8 +126,7 @@ class TestClinicalImporter(EhealthImportCase):
             {'sequence': 0, 'code': '8462-4', 'value_type': 'quantity', 'value_quantity': 88.0, 'value_unit': 'mm[Hg]'},
             {'sequence': 1, 'code': '8480-6', 'value_type': 'quantity', 'value_quantity': 118.0, 'value_unit': 'mm[Hg]'},
         ])
-        # The GAD-7 score is dated after its encounter ended (06:44 vs 06:25 +02:00): the link is kept,
-        # and the observation keeps its own time.
+        # Keep the link despite the later GAD-7 time (06:44 vs 06:25 +02:00).
         gad7 = self._record('ehealth.observation', PATIENT_C_GAD7)
         self.assertEqual(gad7.encounter_id, visit)
         self.assertEqual(gad7.effective_datetime, datetime(2026, 8, 16, 4, 44, 39))
@@ -260,7 +259,7 @@ class TestClinicalImporter(EhealthImportCase):
         with self.assertRaisesRegex(FhirMappingError, f'^MedicationRequest/new-request: medicationReference '
                                                       f'Medication/{PATIENT_C_MEDROXY_MEDICATION} is not in the bundle'):
             self.importer.import_medication_request(resource, index)
-        # Subject and encounter resolve without the bundle, the urn:uuid of the Medication does not.
+        # Only the Medication urn:uuid requires the bundle index.
         relative(resource, subject=f'Patient/{PATIENT_C}', encounter=f'Encounter/{PATIENT_C_ENC_MEDROXY}')
         with self.assertRaisesRegex(FhirMappingError, '^MedicationRequest/new-request: medicationReference: '
                                                       '.*cannot be resolved to a Medication'):

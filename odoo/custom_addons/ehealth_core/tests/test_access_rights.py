@@ -67,7 +67,7 @@ class TestAccessRights(EhealthImportCase):
 
 
 class TestClinicalAccessRights(EhealthImportCase):
-    """Same rules for Condition, Observation (and its components) and MedicationRequest."""
+    """Check the same permissions on clinical records and observation components."""
 
     @classmethod
     def setUpClass(cls):
@@ -101,7 +101,7 @@ class TestClinicalAccessRights(EhealthImportCase):
 
     def test_internal_user_cannot_import(self):
         importer = FhirImporter(self.env(user=self.internal_user))
-        # Re-importing unchanged data only reads, so it is allowed and writes nothing.
+        # Unchanged reimports require only read access.
         self.assertEqual(importer.import_bundle(load_bundle('c'))['Observation unchanged'], 7)
         bundle = load_bundle('c')
         panel = next(e['resource'] for e in bundle['entry'] if e['resource']['id'] == PATIENT_C_BLOOD_PRESSURE)

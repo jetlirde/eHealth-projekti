@@ -1,7 +1,6 @@
-"""Phase 3. Read-only replay of the two frozen UCI pipelines, no model fitting.
+"""Replay the two frozen UCI pipelines in .venv-ml and publish only aggregate results.
 
-Run with .venv-ml/Scripts/python.exe -B ml/src/thesis_phase3.py from the project root.
-Only aggregate results are published. Do not run the historical training/validation entry points.
+Reproduction uses saved artifacts without fitting. See docs/thesis_phase3_ml_validation.md.
 """
 import csv
 import hashlib

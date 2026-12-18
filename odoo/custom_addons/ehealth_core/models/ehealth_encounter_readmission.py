@@ -8,12 +8,10 @@ MANAGER_GROUP = 'ehealth_core.group_ehealth_manager'
 
 
 class EhealthEncounterReadmission(models.Model):
-    """30-day readmission model score of an inpatient encounter (thesis prototype, research/demo only).
+    """Store the discharge score, model identity and input hash for an inpatient encounter.
 
-    The score comes from the XGBoost model trained on UCI Diabetes 130-US (docs/ml_model_comparison.md),
-    served locally by ml/service/readmission_service.py. It is calculated on demand by an eHealth
-    Manager, at the encounter's discharge, and stored with enough metadata to identify the model and
-    the exact input (feature hash). It is an uncalibrated ranking score, not a probability.
+    Managers request scores from the local UCI XGBoost service. The uncalibrated score
+    supports research ranking only (docs/thesis_phase3_ml_validation.md).
     """
     _inherit = 'ehealth.encounter'
 
@@ -44,12 +42,12 @@ class EhealthEncounterReadmission(models.Model):
         help='SHA-256 of the 26 input values, to verify the input without storing a copy of it.')
 
     def _check_readmission_prediction_eligibility(self):
-        """{'scorable': bool, 'eligible': bool, 'reasons': [str]} (UCI inclusion criteria, docs §5)."""
+        """Return scoring feasibility, UCI eligibility and reasons for exclusion."""
         self.ensure_one()
         return ReadmissionFeatureBuilder(self.env).eligibility(self)
 
     def _readmission_features(self):
-        """The 26 model inputs at the discharge of this encounter, validated against the model contract."""
+        """Return the 26 discharge features after validating the model contract."""
         self.ensure_one()
         features = ReadmissionFeatureBuilder(self.env).features(self)
         problems = validate_features(features)

@@ -5,11 +5,7 @@ from ..services.fhir_mapping import FHIR_ID_RE
 
 
 class EhealthFhirResourceMixin(models.AbstractModel):
-    """FHIR resource identity shared by every eHealth model that mirrors a FHIR resource.
-
-    fhir_id is the resource's logical id in the source (Synthea: a UUID). It is the key that keeps
-    FHIR imports idempotent, so it is unique per model.
-    """
+    """Keep imports idempotent by enforcing a unique FHIR resource ID per model."""
     _name = 'ehealth.fhir.resource.mixin'
     _description = 'FHIR Resource Mixin'
 

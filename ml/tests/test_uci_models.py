@@ -1,10 +1,4 @@
-"""Tests of the UCI model-comparison pipeline (needs the ML environment: .venv-ml).
-
-Run from the repository root:  .venv-ml\\Scripts\\python.exe -m unittest discover -s ml\\tests -v
-
-Pipeline tests use a small synthetic frame with the real predictor columns. The split tests use the
-real ML-ready dataset when it has been built (git-ignored, data/processed/ml/uci_diabetes/).
-"""
+"""Test pipelines with synthetic rows and check patient splits when UCI data is available."""
 import importlib.util
 import sys
 import tempfile
@@ -27,7 +21,7 @@ if HAVE_ML_STACK:
 
 
 def synthetic_frame(rows=400, seed=0):
-    """Rows with every predictor column, ids, splits and a target that depends on number_inpatient."""
+    """Create complete synthetic rows with an outcome dependent on number_inpatient."""
     rng = np.random.default_rng(seed)
     frame = {c: rng.integers(0, 5, rows) for c in models.NUMERIC}
     for column in models.CATEGORICAL:

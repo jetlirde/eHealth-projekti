@@ -1,21 +1,12 @@
 """Train and compare Logistic Regression, Random Forest and XGBoost for 30-day readmission (UCI cohort).
 
-Runs in the separate ML environment (.venv-ml, versions in requirements-ml.lock.txt). Input: the ML-ready
-primary cohort of uci_preprocessing.py with its fixed patient-grouped hold-out and 5 CV folds.
+Use the fixed 80/20 patient split from uci_preprocessing.py. Select configurations
+by mean ROC-AUC across five grouped development folds. Fit preprocessing and
+class weights on training rows only.
 
-Protocol (docs/ml_model_comparison.md), fixed before any result was seen:
-1. Development set = the 80% "train" patients, test set = the 20% "test" patients. They never mix.
-2. Each algorithm gets a small grid. Every configuration is evaluated on the 5 predefined
-   patient-grouped folds, and the one with the highest mean ROC-AUC is kept.
-3. The three algorithms are compared on their CV results and select_model() picks one.
-4. A platform-compatible variant (without the 4 predictors that Odoo cannot provide) of the selected
-   configuration is compared with the full one on the same folds.
-5. Both are then frozen, refit on the whole development set, and scored once on the test set.
-All learned preprocessing (median imputation, log/scaling, one-hot vocabulary with rare-level grouping,
-class weights) is fitted on the training part of each split only.
-
-Usage (from the repository root):
-    .venv-ml\\Scripts\\python.exe ml\\src\\uci_models.py run
+Compare the selected configuration with and without the four unavailable
+predictors on the same folds. Refit both on development data before scoring
+the hold-out. See docs/thesis_phase3_ml_validation.md and requirements-ml.lock.txt.
 """
 import argparse
 import hashlib
@@ -69,39 +60,36 @@ GRIDS = {
     'random_forest': {'n_estimators': [300], 'max_depth': [10, 20], 'min_samples_leaf': [5, 20]},
     'xgboost': {'n_estimators': [200, 400], 'max_depth': [3, 5], 'learning_rate': [0.05, 0.1]},
 }
-# Model selection (step 3): highest mean CV ROC-AUC. Logistic Regression (the simplest model and the
-# easiest to integrate and explain) is preferred if its ROC-AUC is within AUC_TOLERANCE of the best and
-# its F1 within F1_TOLERANCE.
+# Prefer simpler logistic regression when its mean CV ROC-AUC and F1
+# are both within tolerance of the ROC-AUC leader.
 AUC_TOLERANCE = 0.005
 F1_TOLERANCE = 0.01
-# Platform-compatible check (step 4): loss in mean CV ROC-AUC
+# Classify the loss in mean CV ROC-AUC from dropping unavailable predictors.
 LOSS_SMALL, LOSS_LARGE = 0.01, 0.03
 METRICS = ('accuracy', 'precision', 'recall', 'f1', 'roc_auc')
 
 
-# --------------------------------------------------------------------------- data
-
 def load_dataset(path=DATA_FILE):
-    """The ML-ready cohort. Only empty cells are missing values (the categories 'none'/'missing' are data)."""
+    """Load the cohort, preserving 'none' and 'missing' as valid categories."""
     return pd.read_csv(path, keep_default_na=False, na_values=[''],
                        dtype={'encounter_id': str, 'patient_nbr': str, 'holdout': str})
 
 
 def feature_columns(platform_compatible=False):
-    """(numeric, categorical) predictor columns; identifiers, target and audit columns are never included."""
+    """Return numeric and categorical predictors without IDs, outcomes or audit fields."""
     drop = set(PLATFORM_UNAVAILABLE) if platform_compatible else set()
     return ([c for c in NUMERIC if c not in drop], [c for c in CATEGORICAL if c not in drop])
 
 
 def split(df):
-    """(development, test) by the fixed patient-grouped hold-out; checks that no patient is in both."""
+    """Split development and test rows and verify patient disjointness."""
     dev, test = df[df['holdout'] == 'train'].reset_index(drop=True), df[df['holdout'] == 'test'].reset_index(drop=True)
     prep.assert_no_patient_overlap(set(dev[GROUP]), set(test[GROUP]))
     return dev, test
 
 
 def cv_splits(dev):
-    """The 5 predefined patient-grouped folds of the development set as (train_mask, validation_mask)."""
+    """Yield training and validation masks for the five predefined patient folds."""
     for fold in sorted(dev['cv_fold'].dropna().unique()):
         validation = (dev['cv_fold'] == fold).to_numpy()
         prep.assert_no_patient_overlap(set(dev.loc[~validation, GROUP]), set(dev.loc[validation, GROUP]))
@@ -114,10 +102,8 @@ def positive_weight(y):
     return float((y == 0).sum() / (y == 1).sum())
 
 
-# --------------------------------------------------------------------------- pipelines
-
 def build_pipeline(algorithm, params, numeric, categorical, scale_pos_weight=None):
-    """Preprocessing + model in one sklearn Pipeline (the saved artifact). Everything learned is fitted in fit()."""
+    """Bundle preprocessing and classification so each fit learns only from training rows."""
     one_hot = OneHotEncoder(handle_unknown='infrequent_if_exist', min_frequency=RARE_LEVEL_MIN_COUNT, sparse_output=False)
     if algorithm == 'logistic_regression':
         counts = [c for c in numeric if c in LOG_COUNTS]
@@ -155,8 +141,6 @@ def predict_positive(pipeline, data):
     return pipeline.predict_proba(data[list(pipeline.named_steps['preprocess'].feature_names_in_)])[:, 1]
 
 
-# --------------------------------------------------------------------------- evaluation
-
 def scores(y, probability, threshold=THRESHOLD):
     predicted = (probability >= threshold).astype(int)
     return {'accuracy': accuracy_score(y, predicted), 'precision': precision_score(y, predicted, zero_division=0),
@@ -170,7 +154,7 @@ def summarise(per_fold):
 
 
 def cross_validate(algorithm, params, dev, platform_compatible=False):
-    """Per-fold scores and out-of-fold probabilities on the 5 patient-grouped folds."""
+    """Return fold metrics and out-of-fold scores for the five patient-grouped folds."""
     out_of_fold = np.full(len(dev), np.nan)
     per_fold = []
     for fold, train, validation in cv_splits(dev):
@@ -182,7 +166,7 @@ def cross_validate(algorithm, params, dev, platform_compatible=False):
 
 
 def select_model(cv_best):
-    """The selection rule of the protocol, applied to {algorithm: summary} of each algorithm's best configuration."""
+    """Select an algorithm from the best cross-validation result for each candidate."""
     best = max(cv_best, key=lambda a: cv_best[a]['roc_auc']['mean'])
     lr = cv_best.get('logistic_regression')
     if lr and best != 'logistic_regression' \
@@ -198,21 +182,20 @@ def loss_category(delta_auc):
 
 
 def encoded_to_original(name, categorical):
-    """The original predictor of an encoded column name ('medical_specialty_Cardiology' -> 'medical_specialty')."""
+    """Recover the original predictor name from an encoded column."""
     matches = [c for c in categorical if name == c or name.startswith(c + '_')]
     return max(matches, key=len) if matches else name
 
 
 def importances(pipeline, algorithm, data, top=12, min_support=0.01):
-    """Most influential predictors of a fitted pipeline (development data only). Associations, not causes."""
+    """Rank development-set associations without inferring causality."""
     preprocess = pipeline.named_steps['preprocess']
     names = list(preprocess.get_feature_names_out())
     model = pipeline.named_steps['model']
     numeric, categorical = feature_columns()
     if algorithm == 'logistic_regression':
         values = model.coef_[0]
-        # Share of development rows in each one-hot level: a large coefficient on a level that covers
-        # 0.1% of encounters says little about the model as a whole, so such levels are listed apart.
+        # Report rare levels separately. Large coefficients may affect very few encounters.
         support = preprocess.transform(data[list(preprocess.feature_names_in_)]).mean(axis=0)
         numeric_terms = sorted(((n, v) for n, v in zip(names, values) if n in numeric), key=lambda t: -abs(t[1]))
         levels = sorted(((n, v, s) for n, v, s in zip(names, values, support) if n not in numeric), key=lambda t: -abs(t[1]))
@@ -237,7 +220,7 @@ def importances(pipeline, algorithm, data, top=12, min_support=0.01):
 
 
 def serialised_size(pipeline):
-    """Bytes of the joblib-serialised pipeline: what the platform would have to load."""
+    """Measure the serialized joblib pipeline size in bytes."""
     buffer = io.BytesIO()
     joblib.dump(pipeline, buffer)
     return buffer.tell()
@@ -247,8 +230,6 @@ def versions():
     return {'python': platform.python_version(), 'scikit-learn': sklearn.__version__, 'xgboost': xgboost.__version__,
             'numpy': np.__version__, 'pandas': pd.__version__, 'joblib': joblib.__version__}
 
-
-# --------------------------------------------------------------------------- experiment
 
 def run(results_dir=RESULTS_DIR, model_dir=MODEL_DIR):
     started = time.perf_counter()
@@ -264,7 +245,7 @@ def run(results_dir=RESULTS_DIR, model_dir=MODEL_DIR):
            'versions': versions(), 'cv': {}}
     print(f'development {len(dev):,} rows / {dev[GROUP].nunique():,} patients, test {len(test):,} / {test[GROUP].nunique():,}')
 
-    # Step 2: grids (+ majority baseline) on the 5 patient-grouped folds
+    # Evaluate the majority baseline and all grids on identical patient folds.
     out_of_fold, best = {}, {}
     for algorithm in ('majority', *ALGORITHMS):
         grid = GRIDS.get(algorithm, {'': [None]})
@@ -282,14 +263,13 @@ def run(results_dir=RESULTS_DIR, model_dir=MODEL_DIR):
                 best[algorithm] = entry
                 out_of_fold[algorithm] = oof
 
-    # Step 3: selection on CV only
     selected, reason = select_model({a: best[a]['summary'] for a in ALGORITHMS})
     params = best[selected]['params']
     log['best'] = {a: {'params': best[a]['params'], 'summary': best[a]['summary']} for a in ('majority', *ALGORITHMS)}
     log['selection'] = {'algorithm': selected, 'params': params, 'reason': reason}
     print(f'selected: {selected} {params} ({reason})', flush=True)
 
-    # Step 4: platform-compatible variant of the selected configuration, same folds
+    # Keep folds and hyperparameters fixed when dropping unavailable inputs.
     platform_folds, platform_oof = cross_validate(selected, params, dev, platform_compatible=True)
     platform_summary = summarise(platform_folds)
     delta = best[selected]['summary']['roc_auc']['mean'] - platform_summary['roc_auc']['mean']
@@ -299,7 +279,7 @@ def run(results_dir=RESULTS_DIR, model_dir=MODEL_DIR):
                              'loss': loss_category(delta)}
     print(f'platform-compatible: AUC {platform_summary["roc_auc"]["mean"]:.4f} (delta {delta:+.4f}, {loss_category(delta)} loss)')
 
-    # Step 5: freeze, refit on the development set, score once on the test set
+    # Refit both variants on all development rows before evaluating the hold-out.
     final = {'full': fit_pipeline(selected, params, dev), 'platform': fit_pipeline(selected, params, dev, True)}
     test_probability = {name: predict_positive(p, test) for name, p in final.items()}
     log['test'] = {}
@@ -312,7 +292,7 @@ def run(results_dir=RESULTS_DIR, model_dir=MODEL_DIR):
     log['test']['majority_baseline'] = majority_test
     print('test:', json.dumps({k: {m: round(v, 4) for m, v in r.items() if m in METRICS} for k, r in log['test'].items()}))
 
-    # Interpretation: each algorithm's best configuration fitted on the development set (no test data)
+    # Estimate importance on development data only.
     fitted = {a: final['full'] if a == selected else fit_pipeline(a, best[a]['params'], dev) for a in ALGORITHMS}
     log['importance'] = {a: importances(p, a, dev) for a, p in fitted.items()}
     log['artifact_size_bytes'] = {a: serialised_size(p) for a, p in fitted.items()}
@@ -338,7 +318,7 @@ def _json(value):
 
 
 def save_artifacts(final, selected, params, log, test, test_probability, model_dir):
-    """Save both frozen pipelines with their metadata, then check that reloading reproduces the predictions."""
+    """Save the frozen pipelines and metadata, then verify predictions after reload."""
     model_dir.mkdir(parents=True, exist_ok=True)
     reload_identical = {}
     for name, pipeline in final.items():

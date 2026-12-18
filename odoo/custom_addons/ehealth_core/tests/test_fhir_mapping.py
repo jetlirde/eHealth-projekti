@@ -1,4 +1,4 @@
-"""FHIR R4 JSON -> field values. Pure mapping rules, no database needed (BaseCase)."""
+"""Test FHIR R4 patient and encounter mapping without a database."""
 from datetime import date, datetime
 
 from odoo.tests import BaseCase
@@ -28,7 +28,7 @@ class TestPatientMapping(BaseCase):
         self.assertEqual(parse_patient(fixture_resource(PATIENT_A)), {
             'fhir_id': PATIENT_A,
             'given_name': 'Test Alpha',
-            'family_name': 'FamilyA',      # official name, not the maiden name other
+            'family_name': 'FamilyA',      # Prefer the official name over the maiden name.
             'gender': 'female',
             'birth_date': date(1987, 2, 7),
             'deceased_datetime': None,
@@ -45,14 +45,13 @@ class TestPatientMapping(BaseCase):
         self.assertEqual(parse_patient(resource)['family_name'], 'FamilyA')
 
     def test_missing_optional_elements_stay_empty(self):
-        """Nothing is invented: absent demographics map to None."""
+        """Map absent demographics to None."""
         self.assertEqual(parse_patient({'resourceType': 'Patient', 'id': 'p1'}), {
             'fhir_id': 'p1', 'given_name': None, 'family_name': None, 'gender': None,
             'birth_date': None, 'deceased_datetime': None,
         })
 
     def test_invalid_patients_fail_clearly(self):
-        # Each case overrides elements of a minimal valid Patient.
         cases = {
             'not a Patient': ({'resourceType': 'Encounter'}, "expected resourceType 'Patient'"),
             'no id': ({'id': None}, 'id is missing'),
@@ -100,7 +99,7 @@ class TestEncounterMapping(BaseCase):
         self.assertEqual(values['period_start'], datetime(1995, 2, 10, 23, 59, 4))
 
     def test_snomed_coding_is_preferred(self):
-        """Like the analysis script, the first SNOMED CT coding is used, not simply the first one."""
+        """Select the first SNOMED CT coding, matching the cohort analysis."""
         resource = fixture_resource(PATIENT_A_EMER)
         resource['reasonCode'][0]['coding'].insert(
             0, {'system': 'http://hl7.org/fhir/sid/icd-10-cm', 'code': 'N30.00'})

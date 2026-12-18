@@ -2,10 +2,9 @@ from odoo import fields, models
 
 
 class EhealthObservationComponent(models.Model):
-    """One Observation.component, e.g. the systolic value of a blood pressure panel.
+    """Store a component owned by its observation.
 
-    Components have no FHIR id: they are part of their observation, are deleted with it, and are
-    replaced as a whole when a re-import changes them.
+    Components lack independent FHIR IDs, so reimport replaces changed sets in full.
     """
     _name = 'ehealth.observation.component'
     _description = 'Observation Component'

@@ -1,22 +1,12 @@
 """Leakage-safe feature matrix for 30-day readmission prediction: one row per eligible index discharge.
 
-Prediction point: the discharge of an eligible index acute inpatient episode. The cohort, the episodes
-and both labels come from the reference implementation, scripts/analyze_synthea_fhir.py
-(build_episodes, label_episodes, analysis_window), which is called unchanged: there is one definition
-of the cohort and the target. This module only adds predictors, and every predictor uses information
-timestamped at or before the index discharge (prior utilisation: before the admission). The labels are
-copied into the row after the features have been computed from the clinical record alone.
+Reuse scripts/analyze_synthea_fhir.py for episodes, eligibility and labels.
+Compute features from clinical records before attaching outcomes. Prior use
+stops at admission. Observation times reflect events, not confirmed availability.
 
-Input (clinical_records.py): Synthea FHIR bundles (mapped with the Odoo addon's mapper) or the Odoo
-database. Both give the same rows (compare subcommand). Output, git-ignored:
-data/processed/ml/<name>/readmission_features.csv (+ .columns.json, .report.json, .report.txt).
-
-Usage (from the repository root):
-    .venv\\Scripts\\python.exe ml\\src\\readmission_features.py fhir <run>\\fhir --workers 4 --reference <analysis CSV>
-    .venv\\Scripts\\python.exe ml\\src\\readmission_features.py odoo --metadata-from <run>\\fhir
-    .venv\\Scripts\\python.exe ml\\src\\readmission_features.py compare <a.csv> <b.csv>
-
-No model is trained here. See docs/ml_feature_engineering.md.
+The fhir and odoo commands write feature rows under data/processed/ml/<name>/.
+Use compare to check agreement. See docs/thesis_phase4_synthea_validation.md
+for the historical extraction and its temporal limits.
 """
 import argparse
 import bisect
@@ -44,22 +34,21 @@ import analyze_synthea_fhir as reference  # noqa: E402 - the reference cohort an
 DEFAULT_OUT_DIR = PROJECT_ROOT / 'data' / 'processed' / 'ml'
 OUTPUT_NAME = 'readmission_features'
 
-# The reference script's defaults (--window-days 30, --transfer-hours 24), which produced the documented labels.
+# Match the reference label window and transfer gap.
 WINDOW = timedelta(days=30)
 TRANSFER_GAP = timedelta(hours=24)
 
 UTILISATION_WINDOWS = (30, 90, 365)           # days before the index admission
 CLINICAL_LOOKBACK = timedelta(days=365)       # days before the index discharge
-# An EMER encounter that overlaps the admission or ends at most this long before it (same threshold
-# as the reference transfer rule) counts as "admitted via the emergency department".
+# An overlapping ED visit or one ending within the transfer gap suggests ED admission.
 ED_TO_ADMISSION = timedelta(hours=24)
 ICU_ENCOUNTER_TYPES = {
     '305351004': 'Admission to intensive care unit (procedure)',
     '397821002': 'Patient transfer to intensive care unit (procedure)',
 }
-# Latest value within CLINICAL_LOOKBACK before discharge: feature -> (LOINC code, UCUM unit). Vital
-# signs (~90% coverage) and the routine basic metabolic panel (47.8%) and blood count (37.2%), chosen
-# without looking at the outcome. Haemoglobin and sodium are the lab items of the HOSPITAL score.
+# Latest value by LOINC code and UCUM unit. Selection used coverage, independent of outcomes.
+# Vitals cover ~90%, basic metabolic panels 47.8% and blood counts 37.2%.
+# Haemoglobin and sodium also appear in the HOSPITAL score.
 LATEST_VALUES = {
     'latest_bmi': ('39156-5', 'kg/m2'),
     'latest_systolic_bp': ('8480-6', 'mm[Hg]'),
@@ -76,7 +65,7 @@ LATEST_VALUES = {
 }
 CHARLSON_FEATURES = [f'cci_{category}' for category in charlson.CATEGORIES if category in charlson.SNOMED_CODES]
 
-# ---- column roles. Only FEATURE_COLUMNS may ever be used as predictors.
+# Only FEATURE_COLUMNS may enter a model.
 METADATA_COLUMNS = ['patient_fhir_id', 'split_group', 'index_encounter_fhir_id', 'index_episode_encounter_fhir_ids',
                     'admission_datetime', 'discharge_datetime']
 TARGET = 'readmitted_30d_unplanned'
@@ -95,17 +84,14 @@ FEATURE_COLUMNS = [
     'lab_observations_365d', 'observations_during_stay', *LATEST_VALUES,
     'medication_requests_365d', 'distinct_medications_365d', 'medication_requests_during_stay',
 ]
-# Empty means "no value in the data". These are never imputed here (imputation belongs inside the
-# training folds of the model phase). All other features are always filled: counts and flags are 0 when
-# nothing was recorded, which is correct because the pilot exports each patient's complete history.
+# Leave missing measurements empty for imputation within training folds.
+# With complete pilot histories, zero counts and flags indicate no recorded event.
 MISSING_ALLOWED = ['days_since_prior_acute_discharge', *LATEST_VALUES]
 COLUMNS = METADATA_COLUMNS + TARGET_COLUMNS + OUTCOME_COLUMNS + FEATURE_COLUMNS
 
 
-# --------------------------------------------------------------------------- cohort
-
 def reference_encounters(record):
-    """The record's encounters as the reference script's Encounter objects (only those with an end, as there)."""
+    """Convert encounters with known end times to the reference format."""
     patient_id = record.patient.fhir_id
     return [reference.Encounter(e.fhir_id, patient_id, e.encounter_class, None, e.type_code, e.type_display,
                                 e.reason_code, e.reason_display, e.start, e.end)
@@ -113,7 +99,7 @@ def reference_encounters(record):
 
 
 def labelled_episodes(record, data_end, history_cutoff):
-    """All acute episodes of a patient with the reference row (eligibility, labels) of each."""
+    """Return acute episodes and their corresponding eligibility and label rows."""
     acute = [e for e in reference_encounters(record) if e.is_acute_inpatient]
     episodes = reference.build_episodes(acute, TRANSFER_GAP)
     return episodes, reference.label_episodes(record.patient.fhir_id, episodes, record.patient.deceased,
@@ -121,7 +107,7 @@ def labelled_episodes(record, data_end, history_cutoff):
 
 
 def index_rows(record, data_end, history_cutoff, audit=None):
-    """One row per eligible index episode of a patient: metadata, labels, outcome audit, features."""
+    """Yield one row per eligible index discharge with features, labels and audit fields."""
     episodes, labelled = labelled_episodes(record, data_end, history_cutoff)
     timeline = Timeline(record)
     rows = []
@@ -136,7 +122,7 @@ def index_rows(record, data_end, history_cutoff, audit=None):
             'admission_datetime': reference.iso(episode.start),
             'discharge_datetime': reference.iso(episode.end),
         }
-        # Features first, from the clinical record only: they never see the reference row.
+        # Keep reference outcomes out of feature extraction.
         features = episode_features(record, timeline, episode, episodes, audit)
         row.update({
             'readmitted_30d_unplanned': ref_row['readmitted_30d_unplanned'],
@@ -149,8 +135,6 @@ def index_rows(record, data_end, history_cutoff, audit=None):
         rows.append(row)
     return rows
 
-
-# --------------------------------------------------------------------------- features
 
 class Timeline:
     """A patient's time-stamped facts, sorted for interval queries."""
@@ -174,22 +158,20 @@ def days_between(start, end):
 
 
 def known_at(condition):
-    """When a condition became known: recordedDate (equal to the onset in Synthea), else the onset."""
+    """Use recordedDate when available, otherwise onset (equal in Synthea)."""
     return condition.recorded or condition.onset
 
 
 def episode_features(record, timeline, episode, episodes, audit=None):
-    """The predictors of one index episode. Uses only facts dated at or before its discharge."""
+    """Extract predictors from events dated at or before the index discharge."""
     admission, discharge = episode.start, episode.end
     patient = record.patient
     features = {}
 
-    # Demographics
     features['age_at_discharge_years'] = (
         round((discharge.date() - patient.birth_date).days / 365.25, 2) if patient.birth_date else None)
     features['gender_female'] = {'female': 1, 'male': 0}.get(patient.gender)
 
-    # Index admission (everything known by its discharge)
     first = episode.first
     features['length_of_stay_days'] = days_between(admission, discharge)
     features['index_encounter_count'] = len(episode.encounters)
@@ -201,8 +183,7 @@ def episode_features(record, timeline, episode, episodes, audit=None):
     features['index_reason_code'] = first.reason_code or 'none'
     features['index_planned_category'] = first.planned_category or 'none'
 
-    # Prior utilisation: encounters that started before the index admission. The index episode, the
-    # readmission and anything later start at or after the admission and are never counted.
+    # Count only visits starting strictly before the index admission.
     prior_episodes = [other for other in episodes if other.start < admission]
     for kind, items in (('acute_admissions', [ep.start for ep in prior_episodes]),
                         ('emergency_visits', [e.start for e in before if e.encounter_class == 'EMER']),
@@ -213,8 +194,7 @@ def episode_features(record, timeline, episode, episodes, audit=None):
     features['days_since_prior_acute_discharge'] = (
         days_between(max(ep.end for ep in prior_episodes), admission) if prior_episodes else None)
 
-    # Conditions known by the discharge. "Active" is reconstructed as of the discharge from the
-    # abatement time; the exported clinicalStatus (end of simulation) is never read.
+    # Reconstruct activity from abatement time to avoid using simulation-end clinicalStatus.
     known = [c for c in record.conditions if known_at(c) <= discharge]
     active = [c for c in known if c.abatement is None or c.abatement > discharge]
     features['active_conditions_at_discharge'] = len({(c.code_system, c.code) for c in active})
@@ -222,14 +202,13 @@ def episode_features(record, timeline, episode, episodes, audit=None):
         {(c.code_system, c.code) for c in active if (c.display or '').endswith('(disorder)')})
     features['conditions_recorded_during_stay'] = len(
         {(c.code_system, c.code) for c in known if known_at(c) >= admission})
-    # Charlson counts comorbidities ever diagnosed (e.g. a past myocardial infarction), so abatement is
-    # irrelevant here, but the diagnosis must be known by the discharge.
+    # Charlson includes resolved diagnoses known by discharge, such as past myocardial infarction.
     categories = charlson.categories((c.code_system, c.code) for c in known)
     for name in CHARLSON_FEATURES:
         features[name] = int(name.removeprefix('cci_') in categories)
     features['charlson_index'] = charlson.index(categories)
 
-    # Observations dated at or before the discharge
+    # Use effective time here. It does not establish when a result became available.
     lookback = discharge - CLINICAL_LOOKBACK
     features['lab_observations_365d'] = sum(
         1 for o in timeline.between(timeline.observations, timeline.observation_times, lookback, discharge)
@@ -247,8 +226,7 @@ def episode_features(record, timeline, episode, episodes, audit=None):
     for name, (code, _unit) in LATEST_VALUES.items():
         features[name] = latest.get(code)
 
-    # Medication requests authored at or before the discharge. Their exported status (end of
-    # simulation) is never read, and Synthea has no end dates.
+    # Use order times. Synthea omits end dates and exports status at simulation end.
     recent = timeline.between(timeline.medications, timeline.medication_times, lookback, discharge)
     features['medication_requests_365d'] = len(recent)
     features['distinct_medications_365d'] = len({m.code for m in recent})
@@ -256,8 +234,6 @@ def episode_features(record, timeline, episode, episodes, audit=None):
         timeline.between(timeline.medications, timeline.medication_times, admission, discharge))
     return features
 
-
-# --------------------------------------------------------------------------- running
 
 def _rows_of_bundle(path, data_end, history_cutoff):
     record = clinical_records.read_fhir_bundle(path)
@@ -268,7 +244,7 @@ def _rows_of_bundle(path, data_end, history_cutoff):
 
 
 def build_from_fhir(fhir_dir, data_end, history_cutoff, workers=1):
-    """(rows, patient ids, audit) for all patient bundles of a folder. The files are only read."""
+    """Return feature rows, patient IDs and audit counts for a bundle directory."""
     files = clinical_records.patient_bundle_files(fhir_dir)
     work = functools.partial(_rows_of_bundle, data_end=data_end, history_cutoff=history_cutoff)
     if workers > 1:
@@ -299,7 +275,7 @@ def _collect(results):
 
 
 def to_csv(rows):
-    """The rows as CSV text: fixed column order, empty cell for a missing value."""
+    """Serialize rows in fixed column order with empty cells for missing values."""
     buffer = io.StringIO(newline='')
     writer = csv.DictWriter(buffer, fieldnames=COLUMNS, lineterminator='\n')
     writer.writeheader()
@@ -322,10 +298,8 @@ def column_roles():
     }
 
 
-# --------------------------------------------------------------------------- statistics
-
 def auc(scores, labels):
-    """ROC-AUC by the Mann-Whitney statistic (ties count one half). None without both classes."""
+    """Compute Mann-Whitney ROC-AUC with half credit for ties, or None for a single class."""
     positives = [s for s, y in zip(scores, labels) if y]
     negatives = [s for s, y in zip(scores, labels) if not y]
     if not positives or not negatives:
@@ -343,14 +317,14 @@ def hanley_mcneil_se(area, n_positive, n_negative):
 
 
 def patient_folds(rows, folds=5):
-    """Deterministic patient-grouped folds: patients ordered by a hash of their id, dealt round robin."""
+    """Assign patients to folds round-robin in deterministic hash order."""
     patients = sorted({row['split_group'] for row in rows}, key=lambda p: hashlib.sha256(p.encode()).hexdigest())
     fold_of = {patient: i % folds for i, patient in enumerate(patients)}
     return [fold_of[row['split_group']] for row in rows]
 
 
 def dataset_report(rows, patients, audit):
-    """Cohort, target and feature statistics for the suitability decision. Model-free."""
+    """Summarize cohort, outcome and feature suitability without fitting a model."""
     n = len(rows)
     target = [row[TARGET] for row in rows]
     positives = sum(target)
@@ -368,8 +342,8 @@ def dataset_report(rows, patients, audit):
     all_cause_composition = Counter(row['outcome_next_admission_planned_category'] or 'unplanned'
                                     for row in rows if row['readmitted_30d_all_cause'])
 
-    # Diagnostic only (not a model): how well the index admission's category, type and reason alone
-    # rank the target, in sample. Reproduces docs/synthea_pilot_1000.md §6.4.
+    # Measure in-sample ranking by admission category, type and reason only.
+    # See docs/thesis_phase4_synthea_validation.md for the separate out-of-fold lookup.
     groups = defaultdict(list)
     for row in rows:
         groups[(row['index_planned_category'], row['index_type_code'], row['index_reason_code'])].append(row[TARGET])
@@ -460,8 +434,6 @@ def report_lines(report, source):
     return lines
 
 
-# --------------------------------------------------------------------------- reference agreement
-
 def check_reference(rows, patients, reference_csv):
     """Compare cohort and labels with the reference analysis CSV, for the patients that were read."""
     read = set(patients)
@@ -504,10 +476,8 @@ def compare_csv(path_a, path_b):
             'identical': not differing and keys_a == keys_b}
 
 
-# --------------------------------------------------------------------------- CLI
-
 def run_metadata(fhir_dir):
-    """Synthea run metadata of a fhir/ folder, or of the source run of a sample made by make_fhir_sample.py."""
+    """Read run metadata directly or via the manifest from scripts/make_fhir_sample.py."""
     meta = reference.read_run_metadata(fhir_dir)
     if meta:
         return meta

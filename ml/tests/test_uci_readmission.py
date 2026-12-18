@@ -1,10 +1,6 @@
-"""Tests of the UCI Diabetes 130-US data access and preprocessing (stdlib unittest).
+"""Test UCI loading and preprocessing with synthetic rows in the original schema.
 
-Run from the repository root:  .venv\\Scripts\\python.exe -m unittest discover -s ml\\tests -v
-
-The fixture rows below are synthetic: they use the official column layout and value conventions, but
-no row of the real dataset is copied into the repository. One test checks the real download when it
-is present (data/uci_diabetes/raw/, git-ignored).
+Check the raw download separately when available.
 """
 import csv
 import io

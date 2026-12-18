@@ -1,23 +1,12 @@
 """Final validation of the selected readmission model: calibration, threshold, hold-out, subgroups, feature gap.
 
-Runs in .venv-ml. Uses the frozen configuration of ml/models/uci_readmission_v1 (XGBoost 400 trees, depth
-3, learning rate 0.05) and the fixed patient-grouped split of the dataset phase. Protocol
-(docs/final_validation.md), fixed in the constants below before any result was seen:
+Use the fixed patient split and frozen UCI XGBoost configuration. Select the
+calibrator and threshold from five development folds, excluding each fold's
+labels from its own calibration fit. Fit the final map on development scores
+only and assess ranking and calibration separately on the hold-out.
 
-* Every choice is made on the DEVELOPMENT set (80% of patients) from out-of-fold scores of the 5
-  predefined patient-grouped folds: the calibration method (Platt/sigmoid or isotonic, cross-fitted so a
-  fold is never calibrated with its own labels) and the decision threshold (highest mean CV F1 over a
-  small range).
-* The hold-out TEST set is scored once with the saved, frozen pipelines (full.joblib, platform.joblib).
-  The calibrator applied to it is fitted on the development out-of-fold scores only.
-* Ranking performance (ROC-AUC) and probability calibration (Brier score, calibration slope, ...) are
-  reported separately.
-
-Subcommands:
-    model        calibration, threshold, hold-out, subgroups, feature-gap ablation, figures
-    latency      response time of the running ML service (scripts/run_ml_service.ps1)
-    integration  compares Odoo's stored scores (scripts/check_ml_integration.py) with direct inference
-Usage: .venv-ml\\Scripts\\python.exe ml\\src\\uci_validation.py model
+See docs/thesis_phase3_ml_validation.md for the historical procedure and replay
+limits. The latency and integration commands check the service and Odoo scores.
 """
 import argparse
 import json
@@ -37,20 +26,18 @@ import uci_models as um
 
 RESULTS_DIR = um.PROJECT_ROOT / 'ml' / 'results' / 'final_validation'
 MODEL_DIR = um.MODEL_DIR
-THRESHOLDS = tuple(round(0.30 + 0.05 * i, 2) for i in range(9))          # 0.30 ... 0.70
+THRESHOLDS = tuple(round(0.30 + 0.05 * i, 2) for i in range(9))
 CALIBRATION_METHODS = ('sigmoid', 'isotonic')
-# A calibrated probability is considered reliable (on cross-fitted development scores) only if ALL hold:
+# Require every reliability criterion for the evaluated scores.
 RELIABILITY = {'brier_skill_score_min': 0.0, 'calibration_in_the_large_max': 0.01,
                'calibration_slope_range': (0.8, 1.2), 'ece_max': 0.02}
-SUBGROUP_MIN_CLASS = 30         # ROC-AUC of a subgroup only with >= 30 positives and >= 30 negatives
+SUBGROUP_MIN_CLASS = 30         # Require 30 positives and 30 negatives for subgroup ROC-AUC.
 AGE_GROUPS = (('<40', 0, 30), ('40-59', 40, 50), ('60-79', 60, 70), ('80+', 80, 90))   # by age_decade
 RACE_ORDER = ('Caucasian', 'AfricanAmerican', 'Hispanic', 'Asian', 'Other', 'missing')
 
 
-# --------------------------------------------------------------------------- calibration
-
 def fit_calibrator(method, scores, y):
-    """A monotone map from model scores to probabilities, fitted on (scores, y)."""
+    """Fit a monotone mapping from model scores to probabilities."""
     scores = np.asarray(scores, dtype=float)
     if method == 'sigmoid':                                     # Platt scaling on the score
         model = LogisticRegression(C=1e6, max_iter=1000).fit(scores.reshape(-1, 1), y)
@@ -62,7 +49,7 @@ def fit_calibrator(method, scores, y):
 
 
 def cross_fitted(method, scores, y, folds):
-    """Calibrated out-of-fold scores: each fold is mapped by a calibrator fitted on the other folds only."""
+    """Calibrate each fold with scores and labels from the other folds only."""
     scores, y, folds = np.asarray(scores, dtype=float), np.asarray(y), np.asarray(folds)
     calibrated = np.empty_like(scores)
     for fold in np.unique(folds):
@@ -72,8 +59,9 @@ def cross_fitted(method, scores, y, folds):
 
 
 def calibration_metrics(y, p, bins=10):
-    """Brier score (and skill vs. predicting the prevalence), calibration-in-the-large, calibration
-    slope/intercept (logistic recalibration on logit p), expected calibration error over quantile bins."""
+    """Compute Brier score and skill against prevalence, calibration-in-the-large,
+    logistic slope and intercept on logit probabilities, and quantile-bin ECE.
+    """
     y = np.asarray(y, dtype=float)
     p = np.clip(np.asarray(p, dtype=float), 1e-6, 1 - 1e-6)
     brier = float(np.mean((p - y) ** 2))
@@ -100,10 +88,8 @@ def is_reliable(metrics):
             and low <= metrics['calibration_slope'] <= high and metrics['ece'] <= RELIABILITY['ece_max'])
 
 
-# --------------------------------------------------------------------------- threshold, subgroups
-
 def threshold_table(y, scores, folds):
-    """Mean over the CV folds of the threshold metrics, for each threshold in THRESHOLDS."""
+    """Average classification metrics across development folds at each threshold."""
     y, scores, folds = np.asarray(y), np.asarray(scores), np.asarray(folds)
     table = []
     for threshold in THRESHOLDS:
@@ -116,7 +102,7 @@ def threshold_table(y, scores, folds):
 
 
 def choose_threshold(table):
-    """Highest mean CV F1; a tie goes to the threshold closest to 0.5."""
+    """Maximize mean CV F1, breaking ties by proximity to 0.5."""
     return max(table, key=lambda row: (round(row['f1'], 4), -abs(row['threshold'] - 0.5)))['threshold']
 
 
@@ -152,10 +138,8 @@ def subgroups(test, scores, threshold):
     return rows
 
 
-# --------------------------------------------------------------------------- feature gap
-
 def feature_sets():
-    """Platform features, plus each unavailable predictor added back alone. Never identifiers."""
+    """Add each unavailable predictor separately to the platform features, excluding IDs."""
     numeric, categorical = um.feature_columns(platform_compatible=True)
     sets = {'platform (26)': (numeric, categorical)}
     for name in um.PLATFORM_UNAVAILABLE:
@@ -177,8 +161,6 @@ def cross_validate_features(params, dev, numeric, categorical):
     return um.summarise(per_fold)
 
 
-# --------------------------------------------------------------------------- model validation
-
 def validate_model(results_dir=RESULTS_DIR):
     started = time.perf_counter()
     metadata = json.loads((MODEL_DIR / 'metadata.json').read_text(encoding='utf-8'))
@@ -194,7 +176,7 @@ def validate_model(results_dir=RESULTS_DIR):
            'split': {'development': {'rows': len(dev), 'positives': int(y_dev.sum())},
                      'test': {'rows': len(test), 'positives': int(y_test.sum())}}}
 
-    # Out-of-fold development scores of the frozen configuration (same folds as the model comparison)
+    # Reuse the model comparison folds for out-of-fold development scores.
     oof, cv = {}, {}
     for name, platform in (('full', False), ('platform', True)):
         per_fold, oof[name] = um.cross_validate(algorithm, params, dev, platform_compatible=platform)
@@ -202,7 +184,7 @@ def validate_model(results_dir=RESULTS_DIR):
     test_scores = {name: um.predict_positive(pipeline, test) for name, pipeline in frozen.items()}
     log['cv_check'] = cv
 
-    # 1. Calibration: choose on cross-fitted development scores, confirm once on the test set
+    # Choose the calibrator by cross-fitted development Brier score.
     log['calibration'] = {}
     for name in ('full', 'platform'):
         development = {'uncalibrated': calibration_metrics(y_dev, oof[name])}
@@ -211,7 +193,7 @@ def validate_model(results_dir=RESULTS_DIR):
             development[method] = {**calibration_metrics(y_dev, calibrated), 'roc_auc': float(roc_auc_score(y_dev, calibrated))}
         development['uncalibrated']['roc_auc'] = float(roc_auc_score(y_dev, oof[name]))
         chosen = min(CALIBRATION_METHODS, key=lambda m: development[m]['brier'])
-        calibrator = fit_calibrator(chosen, oof[name], y_dev)                    # development data only
+        calibrator = fit_calibrator(chosen, oof[name], y_dev)
         test_result = {'uncalibrated': {**calibration_metrics(y_test, test_scores[name]),
                                         'roc_auc': float(roc_auc_score(y_test, test_scores[name]))},
                        chosen: {**calibration_metrics(y_test, calibrator(test_scores[name])),
@@ -220,12 +202,11 @@ def validate_model(results_dir=RESULTS_DIR):
                                     'reliable_on_development': is_reliable(development[chosen]),
                                     'test': test_result, 'reliable_on_test': is_reliable(test_result[chosen])}
 
-    # 2. Threshold of the selected (full) model: development out-of-fold scores only
+    # Select the full model threshold from out-of-fold development scores only.
     table = threshold_table(y_dev, oof['full'], folds)
     threshold = choose_threshold(table)
     log['threshold'] = {'objective': 'highest mean 5-fold CV F1 on development data', 'table': table, 'chosen': threshold}
 
-    # 3. Hold-out test, once, with the frozen full pipeline
     log['test'] = {}
     for label, t in (('threshold_0.5', 0.5), (f'threshold_{threshold}', threshold)):
         predicted = (test_scores['full'] >= t).astype(int)
@@ -238,10 +219,9 @@ def validate_model(results_dir=RESULTS_DIR):
     se = hanley_mcneil_se(auc, int(y_test.sum()), int(len(y_test) - y_test.sum()))
     log['test']['roc_auc_ci95'] = (auc - 1.96 * se, auc + 1.96 * se)
 
-    # 4. Subgroups on the test set (selected model, chosen threshold)
     log['subgroups'] = {'threshold': threshold, **subgroups(test, test_scores['full'], threshold)}
 
-    # 5. Feature gap: add each unavailable predictor back to the platform set (development CV)
+    # Estimate each missing feature's contribution using development folds only.
     log['feature_gap'] = {name: cross_validate_features(params, dev, numeric, categorical)
                           for name, (numeric, categorical) in feature_sets().items()}
 
@@ -268,7 +248,7 @@ def figures(log, results_dir):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt  # noqa: PLC0415
 
-    # Calibration (reliability) curves: development cross-fitted, and the chosen method on the test set
+    # Compare cross-fitted development calibration with hold-out calibration.
     figure, axes = plt.subplots(1, 2, figsize=(11, 5.2), sharey=True)
     titles = {'full': 'Selected model (30 predictors)', 'platform': 'Platform model (26 predictors)'}
     for axis, name in zip(axes, ('full', 'platform')):
@@ -292,7 +272,6 @@ def figures(log, results_dir):
         figure.savefig(results_dir / f'calibration_curves.{suffix}', dpi=200)
     plt.close(figure)
 
-    # Confusion matrices of the selected model on the hold-out test set
     keys = [k for k in log['test'] if k.startswith('threshold_')]
     figure, axes = plt.subplots(1, len(keys), figsize=(5 * len(keys), 4.4))
     for axis, key in zip(np.atleast_1d(axes), keys):
@@ -340,10 +319,8 @@ def summary(log):
     return '\n'.join(lines)
 
 
-# --------------------------------------------------------------------------- service latency, integration
-
 def measure_latency(url='http://127.0.0.1:8091', requests_count=100, results_dir=RESULTS_DIR):
-    """Round-trip time of POST /predict on the running local service (one warm-up request excluded)."""
+    """Measure local /predict round-trip latency after one warm-up request."""
     import httpx  # noqa: PLC0415
     contract = json.loads((um.PROJECT_ROOT / 'odoo' / 'custom_addons' / 'ehealth_core' / 'services' /
                            'readmission_model_contract.json').read_text(encoding='utf-8'))
@@ -369,7 +346,7 @@ def measure_latency(url='http://127.0.0.1:8091', requests_count=100, results_dir
 
 
 def check_integration(results_dir=RESULTS_DIR):
-    """Odoo-stored scores (from scripts/check_ml_integration.py) vs. direct inference of platform.joblib."""
+    """Compare stored Odoo scores from scripts/check_ml_integration.py with direct inference."""
     e2e = json.loads((results_dir / 'e2e_odoo.json').read_text(encoding='utf-8'))
     pipeline = joblib.load(MODEL_DIR / 'platform.joblib')
     import pandas as pd  # noqa: PLC0415

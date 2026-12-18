@@ -1,4 +1,4 @@
-"""FHIR R4 Condition, Observation, MedicationRequest and Medication JSON -> field values (no database)."""
+"""Test clinical FHIR R4 mappings without a database."""
 from datetime import datetime
 
 from odoo.tests import BaseCase
@@ -48,7 +48,7 @@ def put(key, value):
 
 
 def swap(old, key, value):
-    """Replace element old by key=value, e.g. another form of the same choice element."""
+    """Replace a choice element with another variant."""
     def change(resource):
         resource.pop(old)
         resource[key] = value
@@ -58,7 +58,7 @@ def swap(old, key, value):
 class InvalidCasesMixin:
 
     def assertInvalid(self, resource_id, parser, cases):
-        """Each case changes a fresh copy of the fixture resource; parsing must fail with the message."""
+        """Check each invalid variant against a fresh fixture and the expected error."""
         for label, (change, message) in cases.items():
             with self.subTest(label):
                 resource = fixture_resource(resource_id)
@@ -110,7 +110,7 @@ class TestObservationMapping(InvalidCasesMixin, BaseCase):
         self.assertEqual(culture['effective_datetime'], datetime(2022, 11, 16, 4, 57, 37))
 
     def test_blood_pressure_components(self):
-        """Systolic and diastolic values exist only as components of the panel, which has no value."""
+        """Read both blood pressure values from components of the valueless panel."""
         values = parse_observation(fixture_resource(PATIENT_C_BLOOD_PRESSURE))
         self.assertEqual((values['code'], values['value_type']), ('85354-9', None))
         self.assertEqual(values['component_ids'], [
@@ -121,7 +121,7 @@ class TestObservationMapping(InvalidCasesMixin, BaseCase):
         ])
 
     def test_loinc_coding_is_preferred(self):
-        """Body temperature carries two LOINC codings (8310-5, 8331-1); the first LOINC one is used."""
+        """Prefer the first LOINC coding (8310-5) over the second (8331-1)."""
         resource = fixture_resource(PATIENT_A_OBSERVATION)
         self.assertEqual(parse_observation(resource)['code'], '8310-5')
         # Synthea also exports SNOMED CT + LOINC pairs (e.g. visual acuity); LOINC still wins.
@@ -130,7 +130,7 @@ class TestObservationMapping(InvalidCasesMixin, BaseCase):
         self.assertEqual(parse_observation(resource)['code_system'], LOINC)
 
     def test_missing_unit_stays_empty(self):
-        """Synthea exports a few quantities with value and system only (e.g. Cobb angle). No unit is invented."""
+        """Preserve a missing unit on quantities such as the Cobb angle."""
         resource = fixture_resource(PATIENT_C_WEIGHT)
         del resource['valueQuantity']['unit'], resource['valueQuantity']['code']
         values = parse_observation(resource)
@@ -201,7 +201,7 @@ class TestConditionMapping(InvalidCasesMixin, BaseCase):
         self.assertEqual(values['onset_datetime'], datetime(2026, 8, 16, 3, 37, 49))
 
     def test_snomed_preferred_else_first_coding(self):
-        """Synthea codes most conditions in SNOMED CT and some dental and oral ones in ICD-10 only."""
+        """Accept ICD-10 alone for dental and oral conditions in Synthea."""
         resource = fixture_resource(PATIENT_C_CYSTITIS)
         icd10 = {'system': 'http://hl7.org/fhir/sid/icd-10', 'code': 'K02.9', 'display': 'Dental caries, unspecified'}
         resource['code']['coding'].insert(0, icd10)
@@ -272,7 +272,7 @@ class TestMedicationRequestMapping(InvalidCasesMixin, BaseCase):
         })
 
     def test_reason_code(self):
-        """Synthea gives a reasonCode instead of a reasonReference on some requests (never both)."""
+        """Accept a coded reason in place of a condition reference."""
         resource = fixture_resource(PATIENT_C_FLUTICASONE)
         self.assertEqual(parse_medication_request(resource)['reason_condition_reference'], f'urn:uuid:{PATIENT_C_ASTHMA}')
         del resource['reasonReference']

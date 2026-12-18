@@ -1,16 +1,8 @@
-"""Download the official UCI "Diabetes 130-US Hospitals for Years 1999-2008" dataset (id 296).
+"""Download UCI dataset 296 or verify existing files against their SHA-256 manifest.
 
-Downloads the zip archive from the UCI Machine Learning Repository into data/uci_diabetes/raw/
-(git-ignored), extracts its members next to it unchanged, and writes MANIFEST.json with the source,
-download time, byte sizes and SHA-256 checksums. Nothing is overwritten: if the archive is already
-there, the script only verifies every file against the manifest and exits with status 1 on any
-difference.
-
-Dataset: Clore J, Cios K, DeShazo J, Strack B. Diabetes 130-US Hospitals for Years 1999-2008.
-UCI Machine Learning Repository, 2014. https://doi.org/10.24432/C5230J. License: CC BY 4.0.
-
-Usage (from the repository root):
-    .venv\\Scripts\\python.exe scripts\\download_uci_diabetes.py
+Clore J, Cios K, DeShazo J, Strack B. Diabetes 130-US Hospitals for Years 1999-2008.
+UCI Machine Learning Repository, 2014. https://doi.org/10.24432/C5230J. CC BY 4.0.
+Keep the original archive and extracted files unchanged in data/uci_diabetes/raw/.
 """
 import hashlib
 import json

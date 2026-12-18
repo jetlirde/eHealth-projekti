@@ -1,16 +1,9 @@
-"""Technical end-to-end check of the Odoo <-> ML-service integration. Runs inside an Odoo shell, commits nothing.
+"""Check Odoo scoring and service failure handling in a rolled-back shell transaction.
 
-Usage (PowerShell, repository root, with the ML service running: scripts\\run_ml_service.ps1):
-    Get-Content scripts\\check_ml_integration.py | .\\.venv\\Scripts\\python.exe ..\\odoo19ce\\odoo-bin shell `
-        -c config\\odoo.conf -d ehealth_thesis --no-http --log-level=warn
-then compare the stored scores with direct model inference (ML environment):
-    .\\.venv-ml\\Scripts\\python.exe ml\\src\\uci_validation.py integration
-
-For every scorable inpatient encounter (as the admin user, an eHealth Manager): eligibility, time to build
-the 26 inputs, time of the button's server method action_calculate_readmission_risk (eligibility +
-features + HTTP call + storage), and the stored score, model version, artifact checksum and input hash.
-Then the same action once against an unreachable service URL. Everything is rolled back at the end. The
-result is written to ml/results/final_validation/e2e_odoo.json (git-ignored).
+The Odoo shell uses the admin account. Start scripts/run_ml_service.ps1 first.
+Compare the local ml/results/final_validation/e2e_odoo.json export with direct
+inference using ml/src/uci_validation.py integration. The file contains encounter
+IDs and feature values and survives the database rollback.
 """
 import json
 import time

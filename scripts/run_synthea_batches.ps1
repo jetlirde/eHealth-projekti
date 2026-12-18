@@ -1,18 +1,7 @@
-# Staged Synthea generation for the extended evaluation (docs/synthea_ml_extended_evaluation.md).
-# Each batch is an independent 1,000-living-patient run with its own seed. For every seed it runs the
-# existing, unchanged tools in order, and skips a step whose output already exists (nothing is overwritten):
-#   1. scripts\generate_synthea.ps1      raw FHIR run           <raw>\<run>\
-#   2. scripts\analyze_synthea_fhir.py   reference cohort/labels data\processed\<run>\readmission_analysis.csv
-#   3. ml\src\readmission_features.py    leakage-safe features  data\processed\ml\<run>\readmission_features.csv
-# Batch seed 42 is the existing 1,000-patient pilot, which is reused as it is.
-#
-# Low-memory settings: this 7.8 GB machine has little free commit, and a 4-thread / 3 GB heap run failed
-# with a JVM commit error. One generator thread, a 1.2 GB heap and the serial collector (JAVA_TOOL_OPTIONS)
-# change only memory use, not the simulated content (synthea_pilot_1000.md section 2).
-#
-# Usage:
-#   .\scripts\run_synthea_batches.ps1 -Seeds 43,44,45,46          # stage 1: with seed 42, 5,000 patients
-#   .\scripts\run_synthea_batches.ps1 -Seeds 47,48,49,50,51       # stage 2: 10,000 patients
+# Generate, label and extract features per seed, reusing completed steps.
+# Seeds 42-46 include the original seed-42 pilot. Low-memory defaults address
+# JVM allocation failures. Equivalence with the pilot settings was never established.
+# See docs/thesis_phase4_synthea_validation.md and README.md section 6.2.
 
 param(
     [Parameter(Mandatory = $true)][int[]]$Seeds,
@@ -31,7 +20,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 $env:EHEALTH_SYNTHEA_RAW_DIR = $RawRoot
 
 function Invoke-Logged([string]$Log, [scriptblock]$Step) {
-    # Judge native tools by their exit code only (see generate_synthea.ps1 for the PowerShell 5.1 stderr issue).
+    # Use exit codes because PowerShell 5.1 can treat redirected stderr as errors.
     $ErrorActionPreference = 'Continue'
     & $Step *>&1 | Out-File -FilePath $Log -Encoding utf8 -Append
     $code = $LASTEXITCODE

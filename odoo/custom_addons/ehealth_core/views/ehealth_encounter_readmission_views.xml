@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- 30-day readmission model score on the Encounter form (thesis prototype, research/demo only). -->
+    <!-- Research only. The discharge score is uncalibrated. -->
     <record id="ehealth_encounter_view_form_readmission" model="ir.ui.view">
         <field name="name">ehealth.encounter.form.readmission</field>
         <field name="model">ehealth.encounter</field>

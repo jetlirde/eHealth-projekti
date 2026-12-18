@@ -4,11 +4,10 @@ from ..services.fhir_mapping import ADMINISTRATIVE_GENDER
 
 
 class EhealthPatient(models.Model):
-    """Subset of FHIR R4 Patient that the thesis uses (demographics for display and ML features).
+    """Store patient demographics separately from res.partner business contacts.
 
-    Deliberately not based on res.partner: patients are clinical subjects, not business contacts.
-    Identifiers other than the resource id, addresses, telecom, extensions (race, ethnicity, ...)
-    and the narrative are not stored.
+    Only the FHIR resource ID identifies the patient. Contact details, extensions
+    and narrative are omitted.
     """
     _name = 'ehealth.patient'
     _description = 'Patient'

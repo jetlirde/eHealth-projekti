@@ -3,16 +3,10 @@ from odoo.exceptions import ValidationError
 
 
 class EhealthClinicalResourceMixin(models.AbstractModel):
-    """A FHIR resource about one patient, recorded in one of that patient's encounters.
+    """Link a Condition, Observation or MedicationRequest to its patient and optional encounter.
 
-    Shared by Observation, Condition and MedicationRequest. In Synthea all three always carry a
-    subject and an encounter reference (docs/synthea_fhir_analysis.md §3). FHIR makes the encounter
-    optional, so the field is too.
-
-    The encounter is where a resource was recorded, not when it happened. Synthea dates some resources
-    after their encounter ended (survey scores, diagnoses, renewed prescriptions), and some Conditions
-    point to an encounter months before their onset. Anything time-dependent must use the resource's
-    own timestamp.
+    Synthea supplies both links, but events can occur after the encounter ends.
+    Use each resource's timestamps for cutoff checks (docs/thesis_phase2_odoo_validation.md).
     """
     _name = 'ehealth.clinical.resource.mixin'
     _description = 'Clinical FHIR Resource Mixin'
@@ -34,7 +28,7 @@ class EhealthClinicalResourceMixin(models.AbstractModel):
                     'The encounter of %s belongs to another patient.', record.display_name))
 
     def _dated_display_name(self, label, moment):
-        """'label · YYYY-MM-DD', with the date in the user's timezone."""
+        """Format the label and date in the user's time zone."""
         self.ensure_one()
         local = moment and fields.Datetime.context_timestamp(self, moment)
         return ' · '.join(filter(None, [label or self.fhir_id, local and local.strftime('%Y-%m-%d')]))

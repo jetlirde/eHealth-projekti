@@ -1,10 +1,4 @@
-"""Tests of the local readmission-model service (ml/service/readmission_service.py; needs .venv-ml).
-
-Run from the repository root:  .venv-ml\\Scripts\\python.exe -m unittest discover -s ml\\tests -v
-
-Uses FastAPI's in-process TestClient, so no server has to run. Needs the saved model
-ml/models/uci_readmission_v1/ (git-ignored, created by ml/src/uci_models.py).
-"""
+"""Test the saved platform pipeline with FastAPI's in-process TestClient."""
 import hashlib
 import importlib.util
 import json
@@ -29,7 +23,7 @@ if AVAILABLE:
 
     import readmission_service as service
 
-# The feature row of the Odoo test patient (ehealth_core/tests/test_readmission_risk.py, EXPECTED).
+# Match EXPECTED in odoo/custom_addons/ehealth_core/tests/test_readmission_risk.py.
 ODOO_ROW = {
     'time_in_hospital': 4, 'num_lab_procedures': 5, 'num_medications': 3, 'number_outpatient': 2,
     'number_emergency': 1, 'number_inpatient': 1, 'number_diagnoses': 4, 'rare_diabetes_medications': 1,

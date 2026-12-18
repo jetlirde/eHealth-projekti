@@ -1,23 +1,8 @@
-"""Tests of the readmission feature pipeline (stdlib unittest, no database).
+"""Test discharge features and labels against a hand-calculated synthetic timeline.
 
-Run from the repository root:  .venv\\Scripts\\python.exe -m unittest discover -s ml\\tests -v
-
-Most tests use one synthetic patient whose timeline is chosen so that every rule has a case on each
-side of its boundary. The expected values were worked out by hand from the timeline below; they are
-not computed with the code under test.
-
-  2019-04-28  acute stay "prior-400"            (> 365 d before the index admission)
-  2019-11-14  acute stay "prior-200"            (within 365 d)
-  2020-03-01  ED visit "ed-old"                 (within 365 d, not 90 d)
-  2020-05-01  AMB "amb-31d" 07:00               (31 d + 1 h before: within 90 d, not 30 d)
-  2020-05-02  acute stay "prior-30" 08:00-05-04 (exactly 30 d before: inside the 30-day window)
-  2020-05-03  AMB "amb-29d"
-  2020-06-01  02:00-06:00 ED visit "ed-pre", 2 h before the admission
-  2020-06-01  08:00 INDEX admission "idx-a" -> 06-03 08:00 ICU transfer "idx-b" -> discharge 06-05 20:00
-  2020-06-02  AMB during the stay
-  2020-06-05  20:00 SNF stay starts (not acute, never an index)
-  2020-06-10  AMB after discharge, 2020-06-15 ED after discharge
-  2020-06-20  08:00 unplanned readmission "readm" -> 06-22 08:00  (14.5 d after the index discharge)
+The June 2020 index stay includes an ICU transfer. Visits straddle the 30-, 90-
+and 365-day boundaries. Skilled nursing starts at discharge and the unplanned
+readmission follows 14.5 days later.
 """
 import csv
 import json
@@ -89,7 +74,7 @@ def synthetic_record(death=None):
     record.conditions = [
         condition('c-active', '59621000', 'Essential hypertension (disorder)', t(2015, 1, 1)),
         condition('c-resolved', '10509002', 'Acute bronchitis (disorder)', t(2020, 1, 1), t(2020, 1, 10), 'resolved'),
-        # Exported as resolved, but the abatement is after the discharge: active at the discharge.
+        # Abatement follows discharge, so the condition was active despite its exported status.
         condition('c-future-abatement', '88805009', 'Chronic congestive heart failure (disorder)', t(2019, 1, 1),
                   t(2020, 8, 1), 'resolved'),
         condition('c-mi-history', '22298006', 'Myocardial infarction (disorder)', t(2010, 1, 1), t(2010, 2, 1), 'resolved'),
@@ -152,8 +137,7 @@ class TestCohortAndLabels(unittest.TestCase):
         self.assertEqual(row['outcome_next_admission_planned_category'], 'rehabilitation')
 
     def test_insufficient_follow_up_and_death_during_stay_are_not_index_rows(self):
-        # Data ends 2020-07-10: the index (discharge 06-05) still has 30 days of follow-up, the readmission
-        # (discharge 06-22) does not.
+        # By July 10 only the June 5 discharge has 30 days of follow-up.
         ids = {r['index_encounter_fhir_id'] for r in rf.index_rows(synthetic_record(), t(2020, 7, 10), NO_CUTOFF)}
         self.assertIn('idx-a', ids)
         self.assertNotIn('readm', ids)
@@ -243,8 +227,7 @@ class TestFeatures(unittest.TestCase):
                           self.index['cci_chronic_pulmonary_disease']), (1, 1, 0),
                          'a past MI counts, COPD recorded after the discharge does not')
         self.assertEqual(self.index['charlson_index'], 2)
-        # The COPD recorded on 2020-06-06 is unknown at the index discharge (06-05) but known at the
-        # readmission's discharge (06-22).
+        # COPD recorded June 6 is available only at the June 22 discharge.
         self.assertEqual(self.rows['readm']['cci_chronic_pulmonary_disease'], 1)
 
     def test_exported_status_values_are_not_used(self):
@@ -316,8 +299,7 @@ class TestCharlson(unittest.TestCase):
     def test_categories_and_index(self):
         found = charlson.categories([(SNOMED, '44054006'), (SNOMED, '127013003'), (SNOMED, '88805009'),
                                      (ICD10, 'C02.1'), (ICD10, 'C77.0'), (ICD10, 'C44.91'), (SNOMED, '714628002')])
-        # Complicated diabetes supersedes uncomplicated, metastatic supersedes malignancy, C44 and
-        # prediabetes are not mapped.
+        # Apply severity overrides and exclude C44 and prediabetes.
         self.assertEqual(found, {'diabetes_complicated', 'congestive_heart_failure', 'metastatic_solid_tumor'})
         self.assertEqual(charlson.index(found), 2 + 1 + 6)
         self.assertEqual(charlson.category(ICD10, 'C61'), 'malignancy')

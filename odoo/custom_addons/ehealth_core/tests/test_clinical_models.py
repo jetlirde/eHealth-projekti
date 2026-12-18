@@ -108,7 +108,7 @@ class TestClinicalModels(TransactionCase):
         self.assertFalse(components.exists())
 
     def test_value_type_tells_zero_from_missing(self):
-        """Odoo stores an empty Float as 0.0; value_type says whether 0 was measured."""
+        """Use value_type to distinguish measured zero from an empty Odoo Float."""
         pain = self._observation(fhir_id='pain', code='72514-3', value_quantity=0, value_unit='{score}')
         smoking = self._observation(fhir_id='smoking', category='social-history', code='72166-2',
                                     value_type='codeable_concept', value_quantity=False, value_unit=False,
@@ -145,7 +145,7 @@ class TestClinicalModels(TransactionCase):
                 create(encounter_id=self.other_encounter.id)
 
     def test_encounter_is_optional(self):
-        """FHIR makes the encounter optional; Synthea always sets it."""
+        """Accept missing encounter links as allowed by FHIR."""
         observation = self._observation(encounter_id=False)
         self.assertEqual((observation.patient_id, observation.encounter_id), (self.patient, self.env['ehealth.encounter']))
 
@@ -161,7 +161,7 @@ class TestClinicalModels(TransactionCase):
                 create(fhir_id='shared-id')
 
     def test_clinical_records_block_deletion(self):
-        """Deleting a patient, encounter or reason condition with dependent records is refused."""
+        """Protect referenced patients, encounters and reason conditions from deletion."""
         condition = self._condition()
         self._medication_request(reason_condition_id=condition.id)
         for record in (self.patient, self.encounter, condition):

@@ -4,13 +4,10 @@ from ..services.fhir_mapping import CONDITION_CLINICAL_STATUS, CONDITION_VERIFIC
 
 
 class EhealthCondition(models.Model):
-    """One FHIR R4 Condition. In Synthea always an encounter diagnosis, social findings included
-    (e.g. "Stress (finding)", "Full-time employment (finding)").
+    """Store FHIR R4 encounter diagnoses, including Synthea's social findings.
 
-    clinical_status and abatement_datetime are exported at the end of the simulation, so they are not
-    the state at an earlier moment. The state at a moment t has to be rebuilt from the timestamps:
-    recorded on or before t, and not abated on or before t. Not stored: category (always
-    encounter-diagnosis), the US Core profile metadata and the narrative.
+    To reconstruct activity at time t, check recording and abatement dates.
+    The exported clinical status reflects the end of the simulation.
     """
     _name = 'ehealth.condition'
     _description = 'Condition'

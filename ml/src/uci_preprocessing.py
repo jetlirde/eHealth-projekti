@@ -1,16 +1,9 @@
 """ML-ready UCI Diabetes 130-US dataset: target, cohort, fit-free transformations and patient-grouped splits.
 
-Everything here is deterministic and row-wise. Nothing is learned from the data: no imputation,
-scaling, rare-category grouping or encoding vocabulary, because those must later be fitted inside the
-training folds only (docs/uci_readmission_dataset.md §8). The raw file is never modified.
-
-Outputs (git-ignored), one folder per cohort under data/processed/ml/uci_diabetes/:
-    uci_readmission.csv        metadata + target + audit columns + predictors, one row per encounter
-    uci_readmission.columns.json   column roles, predictor types, Odoo/FHIR feature contract
-    cohort_report.json / .txt  exclusions and their effect, statistics, split balance
-
-Usage (from the repository root):
-    .venv\\Scripts\\python.exe ml\\src\\uci_preprocessing.py build
+Preserve the raw files and write each cohort under data/processed/ml/uci_diabetes/.
+Fit imputation, scaling, rare-level grouping and encoding only within training
+folds in uci_models.py. See docs/thesis_phase3_ml_validation.md for split and
+medication selection limitations.
 """
 import argparse
 import csv
@@ -29,12 +22,10 @@ SEED = 42
 TEST_SHARE = 0.2
 CV_FOLDS = 5
 
-# ---- target: official field, Strack et al. (2014) §2.3: "readmitted" if readmitted within 30 days,
-# "otherwise" covering both readmission after 30 days and no readmission.
+# Use the UCI <30 category as the positive outcome (Strack et al., 2014, section 2.3).
 TARGET_MAPPING = {'<30': 1, '>30': 0, 'NO': 0}
 
-# ---- cohort exclusions, applied in this order. Each one has a reason that does not depend on
-# model performance (docs §7).
+# Apply exclusions in order, independently of model performance.
 EXCLUSIONS = (
     ('expired', 'discharge disposition "Expired" (11, 19, 20, 21): death makes readmission impossible, '
                 'every such row is labelled NO, so keeping them would teach the outcome',
@@ -48,7 +39,7 @@ EXCLUSIONS = (
      lambda row: row['gender'] == 'Unknown/Invalid'),
 )
 
-# ---- ICD-9 groups of Strack et al. (2014), Table 2 (groups under 3.5% of encounters merged into "other").
+# Use Strack et al. (2014), Table 2 ICD-9 groups, pooling groups below 3.5% into "other".
 def diagnosis_group(code):
     """Strack et al. (2014) Table 2 group of an ICD-9 code as stored in diag_1..3; 'missing' for '?'."""
     if code == data.MISSING or not code:
@@ -76,8 +67,8 @@ def diagnosis_group(code):
     return 'other'
 
 
-# ---- predictors. Medications with at least 1% "prescribed" rows are kept as columns; the 15 rarer ones
-# (< 1%, 13 of them < 0.1%) are summarised in one count instead of 15 near-constant columns.
+# The historical 1% rule kept eight drugs. Count the other 15 together (13 below 0.1%).
+# The original screening denominator is unknown. See docs/thesis_phase3_ml_validation.md.
 KEPT_MEDICATIONS = ('metformin', 'repaglinide', 'glimepiride', 'glipizide', 'glyburide', 'pioglitazone',
                     'rosiglitazone', 'insulin')
 RARE_MEDICATIONS = tuple(m for m in data.MEDICATION_COLUMNS if m not in KEPT_MEDICATIONS)
@@ -90,7 +81,6 @@ CATEGORICAL = ('admission_type', 'discharge_disposition', 'admission_source', 'd
 HIGH_CARDINALITY = ('medical_specialty',)
 PREDICTORS = NUMERIC + ORDINAL + BINARY + CATEGORICAL + HIGH_CARDINALITY
 
-# Original column(s) behind each predictor.
 PREDICTOR_SOURCES = {
     **{c: (c,) for c in NUMERIC if c != 'rare_diabetes_medications'},
     'rare_diabetes_medications': RARE_MEDICATIONS,
@@ -103,10 +93,10 @@ PREDICTOR_SOURCES = {
 }
 
 METADATA = ('encounter_id', 'patient_nbr', 'holdout', 'cv_fold')
-AUDIT = ('readmitted_raw', 'race')          # never predictors: the raw outcome, and race (§6)
+AUDIT = ('readmitted_raw', 'race')          # Exclude both fields from predictors.
 COLUMNS = METADATA + (TARGET,) + AUDIT + PREDICTORS
 
-# Original columns that are not predictors, with the reason (docs §6, class C/D/E).
+# Document exclusions from the predictor set.
 EXCLUDED_COLUMNS = {
     'encounter_id': 'C identifier, kept as metadata (it also tracks time, so it would leak trends)',
     'patient_nbr': 'C grouping key for patient-grouped splits, never a predictor',
@@ -117,7 +107,7 @@ EXCLUDED_COLUMNS = {
     **{m: 'E prescribed in < 1% of rows, summarised in rare_diabetes_medications' for m in RARE_MEDICATIONS},
 }
 
-# ---- preliminary Odoo/FHIR feature contract: predictor -> (status, source in the platform)
+# Preliminary Odoo/FHIR mapping. See ml/results/thesis_phase4/final_feature_mapping.md.
 FEATURE_CONTRACT = {
     'age_decade': ('available', 'ehealth.patient.birth_date and the discharge time, banded to decades'),
     'gender_female': ('available', 'ehealth.patient.gender'),
@@ -166,7 +156,7 @@ def _lab_category(value):
 
 
 def transform(row, mappings, empty_codes):
-    """One raw row -> metadata, target, audit and predictor values (no learned parameters)."""
+    """Transform a raw encounter without fitting parameters."""
     if row['gender'] not in ('Female', 'Male'):
         raise ValueError(f'encounter {row["encounter_id"]}: gender {row["gender"]!r} must be excluded first')
     out = {
@@ -196,10 +186,8 @@ def transform(row, mappings, empty_codes):
     return out
 
 
-# --------------------------------------------------------------------------- cohort
-
 def apply_exclusions(rows):
-    """(kept rows, [(name, reason, removed rows)]) applying EXCLUSIONS in order."""
+    """Apply exclusions in order and return retained rows and an exclusion log."""
     removed_log = []
     for name, reason, matches in EXCLUSIONS:
         removed = [row for row in rows if matches(row)]
@@ -209,7 +197,7 @@ def apply_exclusions(rows):
 
 
 def first_encounter_per_patient(rows):
-    """The row with the lowest encounter_id of every patient (the dataset has no dates; see docs §4)."""
+    """Use each patient's lowest encounter_id as a first-visit proxy in the absence of dates."""
     first = {}
     for row in sorted(rows, key=lambda r: int(r['encounter_id'])):
         first.setdefault(row['patient_nbr'], row)
@@ -217,13 +205,13 @@ def first_encounter_per_patient(rows):
 
 
 def build_cohorts(raw_rows):
-    """{'primary_all_encounters': (rows, log), 'sensitivity_first_encounter': (rows, log)} of raw rows."""
+    """Build primary and first-encounter sensitivity cohorts with exclusion logs."""
     duplicates = [key for key, count in Counter(row['encounter_id'] for row in raw_rows).items() if count > 1]
     if duplicates:
         raise ValueError(f'duplicate encounter_id values: {duplicates[:5]}')
     primary = apply_exclusions(raw_rows)
-    # Strack et al. (2014): first encounter per patient, then removal of death and hospice discharges.
-    # The invalid-gender rule is added because the predictors need a valid gender (at most 3 rows).
+    # Follow Strack et al. (2014) by selecting the first encounter before
+    # excluding death and hospice. Also exclude invalid gender values (at most 3 rows).
     first = first_encounter_per_patient(raw_rows)
     strack_rules = [e for e in EXCLUSIONS if e[0] in ('expired', 'hospice', 'invalid_gender')]
     kept, log = first, []
@@ -233,16 +221,16 @@ def build_cohorts(raw_rows):
     return {'primary_all_encounters': primary, 'sensitivity_first_encounter': (kept, log)}
 
 
-# --------------------------------------------------------------------------- patient-grouped splits
-
 def _order(patient, seed):
     return hashlib.sha256(f'{seed}:{patient}'.encode()).hexdigest()
 
 
 def patient_split(patient_has_positive, test_share=TEST_SHARE, folds=CV_FOLDS, seed=SEED):
-    """{patient: ('test', None) | ('train', fold)}. Patient-grouped and stratified by whether the patient
-    has any positive row: within each stratum, patients are ordered by a seeded hash, the first
-    test_share go to the hold-out test set and the rest are dealt round-robin into CV folds."""
+    """Assign each patient to the hold-out or one development fold.
+
+    Stratify by any positive encounter. Within each stratum, reserve the test share
+    in seeded hash order and assign remaining patients to folds round-robin.
+    """
     assignment = {}
     for stratum in (True, False):
         members = sorted((p for p, positive in patient_has_positive.items() if positive == stratum),
@@ -295,8 +283,6 @@ def column_roles():
         'feature_contract_odoo_fhir': {k: {'status': s, 'source': src} for k, (s, src) in FEATURE_CONTRACT.items()},
     }
 
-
-# --------------------------------------------------------------------------- report
 
 def _counts(rows, target_of):
     positives = sum(target_of(r) for r in rows)
@@ -368,8 +354,7 @@ def main():
     if not data.verify_manifest():
         sys.exit('Raw files differ from MANIFEST.json (or are missing): run scripts/download_uci_diabetes.py.')
     raw_rows, mappings = data.load_raw(), data.load_id_mappings()
-    # One patient-level assignment for both cohorts, stratified on the raw rows: a patient is in the
-    # test set of either cohort or of none.
+    # Share one raw patient assignment across cohorts to keep hold-out membership consistent.
     has_positive = defaultdict(bool)
     for row in raw_rows:
         has_positive[row['patient_nbr']] |= row['readmitted'] == '<30'

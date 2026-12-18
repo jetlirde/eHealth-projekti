@@ -1,15 +1,7 @@
-"""HTTP client of the local readmission-model service (ml/service/readmission_service.py).
+"""Request a score from the local service in ml/service/readmission_service.py.
 
-Odoo itself has no ML dependencies: it sends the 26 raw feature values to the service and receives a
-risk_score. Only the features are sent, no patient or encounter identifiers. The URL and timeout are
-system parameters (Settings > Technical > System Parameters):
-
-    ehealth_core.ml_service_url       default http://127.0.0.1:8091 (loopback hosts only)
-    ehealth_core.ml_service_timeout   default 5 (seconds)
-
-Every failure (service down, timeout, HTTP error, rejected input, malformed answer, another model than
-the one the feature contract was exported from) raises MlServiceError, a UserError: the user sees a
-message and nothing is stored. No other Odoo function depends on the service.
+Send only the 26 features, without patient or encounter IDs. Connection,
+validation and model mismatches raise MlServiceError before a score is stored.
 """
 import logging
 import math
@@ -35,7 +27,7 @@ class MlServiceError(UserError):
 
 
 def service_settings(env):
-    """(base URL, timeout) from the system parameters. Only loopback URLs are accepted (prototype policy)."""
+    """Read the loopback URL and timeout from Odoo system parameters."""
     parameters = env['ir.config_parameter'].sudo()
     url = (parameters.get_param(URL_PARAMETER) or DEFAULT_URL).rstrip('/')
     if urlsplit(url).hostname not in LOOPBACK_HOSTS:

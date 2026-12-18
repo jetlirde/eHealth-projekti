@@ -1,17 +1,7 @@
-"""Controlled import of a small set of FHIR R4 bundle files, with a per-bundle report.
+"""Import FHIR bundles for eHealth Managers through the wizard or CLI.
 
-The import workflow (wizard eHealth → Import FHIR, scripts/import_fhir_bundles.py) runs through this
-module. It adds what a workflow needs around FhirImporter, which still does all mapping and writing:
-
-* each bundle is imported in its own savepoint, so it is imported completely or not at all. A
-  failing bundle is rolled back and reported, and the other bundles are still imported;
-* a report per bundle (outcomes per resource type, skipped entries, error) plus totals and timing;
-* only eHealth Managers may run it. This is stricter than FhirImporter alone, which lets any internal
-  user re-import unchanged data because that only reads;
-* at most MAX_BUNDLES bundles per run: this is for controlled samples, not for loading a whole run.
-
-Files are only read, never modified. Nothing is committed here: the caller's transaction (the
-wizard's request, the script's cursor) commits the bundles that were imported.
+Each bundle has its own savepoint and report. Data errors roll back only that
+bundle. Access errors abort the batch. The caller controls the final commit.
 """
 import hashlib
 import json
@@ -29,8 +19,7 @@ from .fhir_mapping import FhirMappingError
 _logger = logging.getLogger(__name__)
 
 MANAGER_GROUP = 'ehealth_core.group_ehealth_manager'
-# Synthea's 1,000-patient pilot has 1,131 patient bundles. A run above this limit is refused before
-# any file is read, so a whole run cannot be loaded by mistake.
+# Reject oversized samples before reading files. The pilot alone contains 1,131 patient bundles.
 MAX_BUNDLES = 50
 OUTCOMES = ('created', 'updated', 'unchanged')
 MIB = 1024 * 1024
@@ -38,7 +27,7 @@ MIB = 1024 * 1024
 
 @dataclass
 class BundleResult:
-    """What happened to one bundle file. stats are FhirImporter.import_bundle outcomes (empty on failure)."""
+    """Record one bundle's outcomes, leaving stats empty on failure."""
     filename: str
     size: int = 0
     sha256: str = ''
@@ -77,7 +66,7 @@ class BundleResult:
 
 @dataclass
 class BatchReport:
-    """The results of one import run, in file order, with totals over the imported bundles."""
+    """List results in file order and total successful imports."""
     bundles: list = field(default_factory=list)
     seconds: float = 0.0
 
@@ -100,7 +89,7 @@ class BatchReport:
 
     @property
     def resources(self):
-        """Supported resources (SUPPORTED_TYPES) of the imported bundles, whatever their outcome."""
+        """Count supported resources in successful bundles, including unchanged records."""
         stats = self.stats
         return sum(stats[f'{rtype} {outcome}'] for rtype in SUPPORTED_TYPES for outcome in OUTCOMES)
 
@@ -126,7 +115,7 @@ class BatchReport:
         return lines
 
     def text_lines(self):
-        """The full report: one block per bundle, then the summary."""
+        """Format per-bundle results followed by the batch summary."""
         lines = []
         for number, result in enumerate(self.bundles, 1):
             head = (f'[{number}/{len(self.bundles)}] {result.filename} · {result.size / MIB:.1f} MiB'
@@ -172,7 +161,7 @@ class FhirBatchImport:
         self.importer = FhirImporter(env)
 
     def folder_files(self, folder):
-        """The bundle files of a folder: its *.json files (not recursive), sorted by name."""
+        """List JSON files directly in the folder in name order."""
         folder = Path(folder)
         if not folder.is_dir():
             raise UserError(self.env._('%s is not a folder.', folder))
@@ -182,7 +171,7 @@ class FhirBatchImport:
         return files
 
     def import_files(self, paths):
-        """Import bundle files in the given order and return a BatchReport. The files are only read."""
+        """Import files in the supplied order and return a BatchReport."""
         paths = [Path(path) for path in paths]
         if len(paths) > MAX_BUNDLES:
             raise UserError(self.env._(
@@ -191,7 +180,7 @@ class FhirBatchImport:
         return self._run((path.name, path.read_bytes) for path in paths)
 
     def import_data(self, filename, data):
-        """Import one bundle given as bytes (an uploaded file) and return a BatchReport."""
+        """Import one uploaded bundle from bytes and return a BatchReport."""
         return self._run([(filename, lambda: data)])
 
     def _run(self, sources):
@@ -216,14 +205,13 @@ class FhirBatchImport:
             with self.env.cr.savepoint():
                 result.stats = self.importer.import_bundle(bundle)
         except AccessError:
-            raise   # a missing right is not a property of the bundle: abort the whole run
+            raise   # Access errors apply to the whole batch.
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             result.error = f'Invalid JSON: {exc}'
         except (FhirMappingError, UserError, OSError) as exc:
             result.error = str(exc)
         except Exception as exc:
-            # Not an expected data problem (e.g. a database constraint the mapper does not check):
-            # still reported per bundle, with the traceback in the server log.
+            # Keep unexpected failures local to the bundle and log the traceback.
             result.error = f'{type(exc).__name__}: {exc}'
             _logger.exception('Unexpected error while importing FHIR bundle %s', filename)
         result.seconds = time.perf_counter() - start

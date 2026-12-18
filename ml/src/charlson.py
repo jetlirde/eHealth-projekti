@@ -1,20 +1,17 @@
-"""Charlson comorbidity categories for the Condition codes that occur in the Synthea data.
+"""Approximate Charlson comorbidity scores for the synthetic pilot.
 
-Categories and weights: Charlson et al. (1987), J Chronic Dis 40:373-383, the comorbidity component of
-the LACE readmission index. ICD-10 ranges follow Quan et al. (2005), Med Care 43:1130-1139. Synthea
-codes most conditions in SNOMED CT, so every SNOMED code below was assigned by hand from its display.
-The list covers only codes that occur in the pilot run (synthea-4.0.0_p1000_seed42_..., 464 distinct
-condition codes) and clearly belong to a category. Unlisted codes are not guessed.
+Weights follow Charlson et al. (1987), J Chronic Dis 40:373-383, as used in LACE.
+ICD-10 ranges follow Quan et al. (2005), Med Care 43:1130-1139. SNOMED CT assignments
+use manual review of displays among 464 codes in the 1,000-patient seed-42 pilot.
 
-Deliberately not mapped: Prediabetes, Hyperglycemia and Metabolic syndrome (not diabetes); carcinoma in
-situ, "Neoplasm of prostate" without a malignancy statement and non-melanoma skin cancer (ICD-10 C44,
-excluded by Quan); Chronic kidney disease stages 1-2 (Charlson counts moderate or severe renal disease
-only); Cerebral palsy without a hemiplegia/diplegia statement; acute fractures with spinal cord injury;
-"Awaiting transplantation of kidney" (a situation; the renal diagnosis itself is coded separately).
-Peripheral vascular disease, peptic ulcer disease and moderate/severe liver disease have no codes in
-the data, so they never occur.
+Leave uncertain or unseen codes unmapped. Exclusions include prediabetes,
+hyperglycemia, metabolic syndrome, in situ carcinoma, prostate neoplasms of
+unspecified malignancy, C44, stage 1-2 kidney disease, transplant waiting status,
+cerebral palsy without documented hemiplegia or diplegia, and acute fractures
+with spinal cord injury.
 
-This is a documented approximation for synthetic data, not a validated Charlson implementation.
+The pilot lacks codes for peripheral vascular disease, peptic ulcer disease and
+moderate to severe liver disease. This approximation has no clinical validation.
 """
 
 # category: (weight, label)
@@ -38,7 +35,7 @@ CATEGORIES = {
     'hiv_aids': (6, 'AIDS/HIV'),
 }
 
-# A category that is present makes the other one irrelevant (Charlson scoring rules).
+# Count only the higher-severity category when both apply.
 SUPERSEDES = {
     'diabetes_complicated': 'diabetes_uncomplicated',
     'metastatic_solid_tumor': 'malignancy',
@@ -114,8 +111,7 @@ SNOMED_CODES = {
     },
 }
 
-# Quan et al. (2005) ICD-10 three-character ranges for the malignancy categories. Synthea's dental and
-# oral-cancer module codes these conditions in ICD-10-CM.
+# Apply Quan et al. (2005) three-character ranges to Synthea's ICD-10-CM oral cancer codes.
 _ICD10_MALIGNANCY = [('C00', 'C26'), ('C30', 'C34'), ('C37', 'C41'), ('C43', 'C43'), ('C45', 'C58'),
                      ('C60', 'C76'), ('C81', 'C85'), ('C88', 'C88'), ('C90', 'C97')]
 _ICD10_METASTATIC = [('C77', 'C80')]
@@ -144,11 +140,11 @@ def category(code_system, code):
 
 
 def categories(conditions):
-    """The Charlson categories of (code_system, code) pairs, after the superseding rules."""
+    """Map (system, code) pairs and apply the Charlson severity hierarchy."""
     found = {category(system, code) for system, code in conditions} - {None}
     return found - {SUPERSEDES[c] for c in found if c in SUPERSEDES}
 
 
 def index(found):
-    """Charlson comorbidity index (1987 weights) of a set of categories from categories()."""
+    """Sum the 1987 weights for the categories retained by categories()."""
     return sum(CATEGORIES[c][0] for c in found)

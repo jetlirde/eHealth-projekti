@@ -1,8 +1,5 @@
-# Starts Odoo 19 CE (external checkout in ..\odoo19ce) with the eHealth project config.
-# Any extra arguments are passed straight to odoo-bin, e.g.:
-#   .\scripts\run_odoo.ps1
-#   .\scripts\run_odoo.ps1 -i ehealth_core --stop-after-init
-#   .\scripts\run_odoo.ps1 -u ehealth_core --dev=xml
+# Run Odoo 19 CE from ..\odoo19ce with the project configuration.
+# Forward extra arguments to odoo-bin. See README.md section 5 for setup.
 
 $ErrorActionPreference = 'Stop'
 

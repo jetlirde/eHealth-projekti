@@ -1,15 +1,7 @@
-"""Per-patient clinical records for the readmission feature pipeline, read from FHIR or from Odoo.
+"""Read FHIR bundles or Odoo tables into the same UTC PatientRecord format.
 
-Both readers produce the same neutral PatientRecord, so features never depend on where the data came
-from:
-
-* read_fhir_bundle / iter_fhir_records: Synthea FHIR R4 patient bundles. Every resource is mapped
-  with the Odoo addon's own mapper (odoo/custom_addons/ehealth_core/services/fhir_mapping.py, pure
-  Python), so the values are exactly those that the Odoo importer stores.
-* iter_odoo_records: the ehealth_* tables of the Odoo database, read-only, through psycopg2.
-
-Only the fields the pipeline needs are kept. All datetimes are timezone-aware UTC, as in
-scripts/analyze_synthea_fhir.py, whose episode and label functions the pipeline reuses.
+The FHIR reader reuses the addon's mapper. The Odoo reader uses a read-only
+psycopg2 connection. Both supply the episode and label rules in scripts/analyze_synthea_fhir.py.
 """
 import configparser
 import importlib.util
@@ -25,7 +17,7 @@ DEFAULT_ODOO_CONFIG = PROJECT_ROOT / 'config' / 'odoo.conf'
 
 
 def _load_fhir_mapping():
-    """Import fhir_mapping.py on its own: the addon package itself needs Odoo, the mapper does not."""
+    """Load the standalone FHIR mapper without importing Odoo."""
     spec = importlib.util.spec_from_file_location('ehealth_fhir_mapping', FHIR_MAPPING_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -64,7 +56,7 @@ class Condition:
     onset: datetime
     recorded: datetime | None
     abatement: datetime | None
-    clinical_status: str | None   # end-of-simulation state: kept for audits, never used as a feature
+    clinical_status: str | None   # simulation-end status for audits only
 
 
 @dataclass(frozen=True)
@@ -81,7 +73,7 @@ class Measurement:
     observation_fhir_id: str
     code: str                     # LOINC code of the observation, or of the component
     display: str | None
-    effective: datetime           # the observation's effectiveDateTime (components have none of their own)
+    effective: datetime           # components inherit the observation time
     value: float
     unit: str | None
 
@@ -92,7 +84,7 @@ class MedicationRequest:
     code: str
     display: str | None
     category: str | None
-    status: str | None            # end-of-simulation state: kept for audits, never used as a feature
+    status: str | None            # simulation-end status for audits only
     authored_on: datetime
 
 
@@ -106,7 +98,7 @@ class PatientRecord:
     medication_requests: list = field(default_factory=list)
 
     def sort(self):
-        """Deterministic order, whatever the source order."""
+        """Keep ordering deterministic across sources."""
         self.encounters.sort(key=lambda e: (e.start, e.fhir_id))
         self.conditions.sort(key=lambda c: (c.onset, c.fhir_id))
         self.observations.sort(key=lambda o: (o.effective, o.fhir_id))
@@ -116,15 +108,12 @@ class PatientRecord:
 
 
 def utc(value):
-    """Naive UTC datetime (mapper, Odoo) -> aware UTC datetime. None stays None."""
+    """Attach UTC to naive timestamps and preserve None."""
     return value.replace(tzinfo=timezone.utc) if value is not None else None
 
 
-# --------------------------------------------------------------------------- FHIR
-
 def read_fhir_bundle(path):
-    """The PatientRecord of one Synthea patient bundle, or None for a bundle without a Patient
-    (hospitalInformation*, practitionerInformation*). The file is only read."""
+    """Read one Synthea bundle, returning None for bundles without a patient."""
     bundle = json.loads(Path(path).read_bytes())
     resources, index = fhir_mapping.bundle_resources(bundle)
     by_type = defaultdict(list)
@@ -179,14 +168,12 @@ def read_fhir_bundle(path):
 
 
 def patient_bundle_files(fhir_dir):
-    """The *.json files of a Synthea fhir/ folder, sorted by name (non-patient bundles are skipped later)."""
+    """List JSON bundles by name, including non-patient bundles."""
     return sorted(path for path in Path(fhir_dir).glob('*.json') if path.is_file())
 
 
-# --------------------------------------------------------------------------- Odoo
-
 def odoo_connection(config_path=DEFAULT_ODOO_CONFIG, database=None):
-    """A read-only psycopg2 connection with the credentials of the Odoo configuration file."""
+    """Open a read-only psycopg2 connection using the Odoo configuration."""
     import psycopg2  # noqa: PLC0415 - only needed for the Odoo reader
 
     parser = configparser.ConfigParser()
@@ -201,7 +188,7 @@ def odoo_connection(config_path=DEFAULT_ODOO_CONFIG, database=None):
 
 
 def iter_odoo_records(connection, patient_fhir_ids=None):
-    """The PatientRecords stored in the ehealth_* tables of an Odoo database, ordered by patient FHIR id."""
+    """Yield patient records from Odoo in FHIR ID order."""
     with connection.cursor() as cr:
         cr.execute('SELECT id, fhir_id, gender, birth_date, deceased_datetime FROM ehealth_patient ORDER BY fhir_id')
         records = {}

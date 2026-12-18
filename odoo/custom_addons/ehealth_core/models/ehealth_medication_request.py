@@ -5,18 +5,11 @@ from ..services.fhir_mapping import MEDICATION_REQUEST_CATEGORY, MEDICATION_REQU
 
 
 class EhealthMedicationRequest(models.Model):
-    """One FHIR R4 MedicationRequest: the ordering of one RxNorm medication for a patient.
+    """Store a FHIR R4 medication order with its inline or referenced RxNorm code.
 
-    Synthea names the medication in one of two ways: inline (medicationCodeableConcept), or through a
-    separate Medication resource (medicationReference, used for medicines that are also administered).
-    Both are stored the same way. The Medication resource contributes only its code, and its id is kept
-    in medication_fhir_id. MedicationAdministration is not stored, because it repeats the medication,
-    encounter and reason of its request.
-
-    Synthea exports no end date. status only tells whether the medication was still active at the end
-    of the simulation, so it is not the status at an earlier moment. Not stored: dosageInstruction,
-    requester (a conditional reference to a Practitioner outside the patient bundle), the US Core
-    profile metadata and the narrative.
+    Keep the referenced Medication ID for traceability. Synthea repeats order details
+    in MedicationAdministration, which is omitted along with dosage and requester.
+    Orders have no end date, and exported status reflects only the simulation end.
     """
     _name = 'ehealth.medication.request'
     _description = 'Medication Request'

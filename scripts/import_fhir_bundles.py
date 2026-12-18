@@ -1,18 +1,9 @@
 """Run the controlled FHIR import of ehealth_core from the command line and print its report.
 
-The same workflow as the wizard eHealth → Import FHIR (services/fhir_batch_import.py): every bundle
-is imported in its own savepoint, re-imports are idempotent, the user must be an eHealth Manager, and
-at most 50 bundles are accepted per run. Each path is a bundle file or a folder, whose *.json files are
-imported in name order. Files are only read. The imported bundles are committed at the end, unless
---dry-run is given.
-
-Usage (from the repository root, with config\\odoo.conf in place):
-    .venv\\Scripts\\python.exe scripts\\import_fhir_bundles.py data\\synthea\\fhir\\p1000_seed42_n15
-    .venv\\Scripts\\python.exe scripts\\import_fhir_bundles.py <folder> --report data\\processed\\fhir_import\\run1.json
-    .venv\\Scripts\\python.exe scripts\\import_fhir_bundles.py <bundle.json> --dry-run
-
-Odoo is loaded from ..\\odoo19ce, as in run_odoo.ps1. The running Odoo server does not need to be
-stopped. The exit status is 1 if a bundle failed.
+Use the wizard's manager-only, idempotent workflow with a 50-bundle limit.
+Process folder JSON files by name with one savepoint per bundle. Commit
+successful imports unless --dry-run is set. A failed bundle yields exit status 1.
+See README.md section 8 for the disposable database setup.
 """
 import argparse
 import json

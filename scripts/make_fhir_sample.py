@@ -1,19 +1,9 @@
 """Copy a reproducible random sample of Synthea patient bundles for the controlled Odoo FHIR import.
 
-The sample is drawn with random.Random(seed).sample() from the sorted file names of the patient
-bundles of one Synthea run. hospitalInformation*/practitionerInformation* bundles hold no patient
-and are left out. The bundles are copied unchanged into data/synthea/fhir/<name>/ (git-ignored), the
-FHIR import directory of the wizard eHealth → Import FHIR. A manifest with the source run, the seed
-and the size and SHA-256 of every file is written next to that folder (<name>.manifest.json), so the
-folder holds nothing but bundles. The raw run is only read, and an existing sample is never
-overwritten.
-
-Usage (from the repository root):
-    .venv\\Scripts\\python.exe scripts\\make_fhir_sample.py                       # 15 bundles, seed 42, latest run
-    .venv\\Scripts\\python.exe scripts\\make_fhir_sample.py --size 10 --seed 7 --fhir-dir <raw>\\<run>\\fhir
-
-Raw runs are looked up as in analyze_synthea_fhir.py: --raw-dir, else the environment variable
-EHEALTH_SYNTHEA_RAW_DIR, else data/synthea/raw/.
+Sample sorted patient filenames with a fixed seed, excluding hospital and
+practitioner bundles. Copy unchanged files to data/synthea/fhir/<name>/ and
+write the run, seed, sizes and SHA-256 hashes to an adjacent manifest.
+Keep the source run and existing samples intact. See README.md section 6.2.
 """
 import argparse
 import hashlib
@@ -30,7 +20,7 @@ RAW_DIR_ENV = 'EHEALTH_SYNTHEA_RAW_DIR'
 DEFAULT_RAW_DIR = PROJECT_ROOT / 'data' / 'synthea' / 'raw'
 DEFAULT_OUT_DIR = PROJECT_ROOT / 'data' / 'synthea' / 'fhir'
 NON_PATIENT_PREFIXES = ('hospitalInformation', 'practitionerInformation')
-# Same limit as the import workflow (services/fhir_batch_import.py MAX_BUNDLES).
+# Match MAX_BUNDLES in odoo/custom_addons/ehealth_core/services/fhir_batch_import.py.
 MAX_SIZE = 50
 
 

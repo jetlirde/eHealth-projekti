@@ -1,13 +1,9 @@
-"""Raw inputs of the 30-day readmission model, computed from the Odoo/FHIR records of one encounter.
+"""Build the 26 raw UCI model inputs from Odoo records at discharge.
 
-The model (ml/models/uci_readmission_v1/platform.joblib, served by ml/service/readmission_service.py)
-was trained on UCI Diabetes 130-US. Its exact inputs are in readmission_model_contract.json, which is
-exported from the artifact itself. This module only produces the RAW values of that contract:
-encoding, scaling and imputation stay in the saved pipeline. The mapping from the platform's records to
-each UCI predictor is documented in docs/odoo_ml_integration.md §4.
-
-Prediction point: discharge. Apply event and availability bounds at source precision after the
-whole-second ORM queries. An imported snapshot cannot establish an unrecorded change history.
+Apply event and availability cutoffs at source precision after ORM queries.
+Snapshots cannot recover unrecorded changes. The saved pipeline handles
+imputation, encoding and scaling. See readmission_model_contract.json and
+ml/results/thesis_phase4/final_feature_mapping.md for inputs and proxy limits.
 """
 import hashlib
 import json
@@ -20,13 +16,13 @@ NUMERIC = tuple(f['name'] for f in CONTRACT['features'] if f['type'] == 'numeric
 CATEGORIES = {f['name']: tuple(f['categories']) for f in CONTRACT['features'] if f['type'] == 'categorical'}
 MODEL_VERSION = CONTRACT['model_version']
 
-SNF_REASON = '25675004'                 # SNF stays share class IMP (docs/synthea_fhir_analysis.md §5)
+SNF_REASON = '25675004'                 # IMP also includes skilled nursing stays.
 YEAR = timedelta(days=365)              # UCI: visits "in the year preceding the encounter"
 ED_TO_ADMISSION = timedelta(hours=24)   # admission proxy only
 NON_VISITS = ('planned', 'cancelled', 'entered-in-error')
 GLUCOSE_CODES = ('2339-0', '2345-7')    # glucose in blood / in serum or plasma, mg/dL
 A1C_CODE = '4548-4'                     # hemoglobin A1c, %
-# SNOMED CT diabetes diagnoses that occur in the Synthea data (prediabetes and hyperglycemia are not diabetes).
+# Synthea diabetes codes exclude prediabetes and hyperglycemia.
 DIABETES_CODES = {
     '44054006',          # Diabetes mellitus type 2
     '46635009',          # Diabetes mellitus type 1
@@ -56,8 +52,8 @@ RARE_DRUGS = tuple(d for d in UCI_DRUGS if d not in KEPT_DRUGS)
 NON_DIAGNOSIS_TAGS = ('(finding)', '(situation)', '(person)', '(procedure)', '(regime/therapy)',
                       '(observable entity)', '(event)')
 
-# ICD-9 groups of Strack et al. (2014) Table 2, reached from SNOMED CT display text through the ICD-9
-# chapter a condition belongs to. First match wins. Not an official terminology map (§4 of the docs).
+# Approximate Strack et al. (2014), Table 2 ICD-9 groups from SNOMED CT display text.
+# The first matching rule wins. This heuristic has no validated terminology crosswalk.
 DIAGNOSIS_RULES = (
     ('diabetes', ('diabetes', 'diabetic')),                                                    # 250.xx
     ('neoplasms', ('neoplasm', 'carcinoma', 'cancer', 'malignant', 'leukemia', 'lymphoma', 'myeloma',
@@ -87,7 +83,7 @@ def is_diagnosis(display):
 
 
 def diagnosis_group(code_system, code, display):
-    """Strack et al. (2014) group of one coded diagnosis (see DIAGNOSIS_RULES)."""
+    """Assign a diagnosis to a Strack et al. (2014) group using DIAGNOSIS_RULES."""
     if code_system and 'icd-10' in code_system and code:
         return next((group for prefix, group in ICD10_GROUPS if code.startswith(prefix)), 'other')
     if not is_diagnosis(display):
@@ -100,7 +96,7 @@ def diagnosis_group(code_system, code, display):
 
 
 def uci_drugs(display):
-    """The UCI drug columns that one RxNorm medication display text corresponds to."""
+    """Map an RxNorm display string to UCI drug columns."""
     text = (display or '').lower()
     combos = [d for d, parts in UCI_DRUGS.items() if len(parts) > 1 and all(p in text for p in parts)]
     if combos:
@@ -127,8 +123,6 @@ class ReadmissionFeatureBuilder:
 
     def __init__(self, env):
         self.env = env
-
-    # ------------------------------------------------------------------ queries (all bounded by the cutoff)
 
     def _stay(self, model, field, encounter):
         start, end = _moment(encounter, 'period_start'), _moment(encounter, 'period_end')
@@ -169,8 +163,8 @@ class ReadmissionFeatureBuilder:
             ('status', 'not in', NON_VISITS),
             ('period_start', '>=', lower[0]), ('period_start', '<=', start[0])])
         visits = visits.filtered(lambda v: lower <= _moment(v, 'period_start') < start and _available(v, end))
-        # Walk backwards through continuous inpatient care, treating an end after discharge
-        # like an unknown end. Do not use an arbitrary time gap to infer a transfer.
+        # Trace touching or overlapping inpatient stays backward. Treat ends after
+        # discharge as unknown and keep visits separated by positive gaps distinct.
         boundary = start
         for visit in visits.sorted(lambda v: _moment(v, 'period_start'), reverse=True):
             if visit.encounter_class != 'IMP' or visit.reason_code == SNF_REASON:
@@ -203,12 +197,13 @@ class ReadmissionFeatureBuilder:
         return any(_available(v, end) and _moment(v, 'period_start') < start
                    and lower <= _moment(v, 'period_end') <= end for v in visits)
 
-    # ------------------------------------------------------------------ eligibility
-
     def eligibility(self, encounter):
-        """{'scorable', 'eligible', 'reasons'} from the UCI inclusion criteria and cohort exclusions
-        (docs/uci_readmission_dataset.md §2 and §7). scorable=False: no prediction point or required input.
-        eligible=False with scorable=True: outside the UCI study population, a score is demonstration only."""
+        """Return scoring feasibility, UCI eligibility and reasons for exclusion.
+
+        Only scorable encounters have the required inputs and discharge time.
+        Scores outside the UCI cohort are for demonstrations only.
+        See docs/thesis_phase3_ml_validation.md for cohort exclusions.
+        """
         blocking, population = [], []
         patient = encounter.patient_id
         if encounter.encounter_class != 'IMP' or encounter.reason_code == SNF_REASON:
@@ -243,13 +238,11 @@ class ReadmissionFeatureBuilder:
 
     @staticmethod
     def _length_of_stay_days(encounter):
-        """UCI time_in_hospital: whole days between the admission date and the discharge date (UTC dates)."""
+        """Compute time_in_hospital from UTC admission and discharge dates."""
         return (encounter.period_end.date() - encounter.period_start.date()).days
 
-    # ------------------------------------------------------------------ features
-
     def features(self, encounter):
-        """The 26 raw inputs, in contract order. Requires eligibility(encounter)['scorable']."""
+        """Return the 26 raw inputs in contract order for a scorable encounter."""
         patient = encounter.patient_id
         discharge = encounter.period_end.date()
         observations = self._stay('ehealth.observation', 'effective_datetime', encounter)
@@ -301,9 +294,10 @@ class ReadmissionFeatureBuilder:
 
     @staticmethod
     def _ranked_diagnoses(encounter, diagnoses):
-        """(primary, [secondary...]) as (code_system, code, display). Primary: the encounter's reason, else
-        the first diagnosis recorded during the stay, else the most recently recorded active diagnosis.
-        Secondary: diagnoses recorded during the stay, then the most recently recorded other ones."""
+        """Rank diagnoses by encounter reason, in-stay recording and recent active history.
+
+        Return the primary and secondary diagnoses as (system, code, display) tuples.
+        """
         def recorded(c):
             return _moment(c, 'recorded_datetime')
         start = _moment(encounter, 'period_start')
@@ -325,7 +319,7 @@ class ReadmissionFeatureBuilder:
 
 
 def validate_features(features):
-    """Problems of a feature row against the contract (names, order, types, category values). Empty = valid."""
+    """List contract violations in feature names, order, types and category values."""
     problems = []
     if tuple(features) != FEATURES:
         problems.append(f'feature names/order differ: missing {sorted(set(FEATURES) - set(features))}, '
